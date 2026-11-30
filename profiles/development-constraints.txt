@@ -1,1 +1,2 @@
-function-sequence @ git+https://github.com/wispsy/function-sequence@1eea08f95a6f9a16e5c4f1f57b5ff101cb68c9c3
+function-sequence @ git+https://github.com/wispsy/function-sequence@264017dc0996019238ef776f3fb597dbb630864d
+hidden-moves @ git+https://github.com/wispsy/hidden-moves@b727e6963109d876d4840c2aa8fa12139bdf611b

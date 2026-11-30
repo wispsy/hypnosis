@@ -23,7 +23,7 @@ build-backend = "uv_build"
 
 [project.optional-dependencies]
 application = [
-    "hidden-moves==0.1.1",
+    "hidden-moves[composition]==0.1.1",
     "hidden-moves-workspace==0.1.0a2",
     "parse-md==0.1.0",
     "backpack-store==0.2.0",
@@ -34,7 +34,7 @@ context = [
     "hidden-moves-workspace==0.1.0a2",
     "parse-md==0.1.0",
 ]
-tools = ["hidden-moves==0.1.1"]
+tools = ["hidden-moves[composition]==0.1.1"]
 workflow = ["function-sequence==0.2.0"]
 records = ["backpack-store==0.2.0"]
 data = [
