@@ -22,13 +22,17 @@ def main():
             subprocess.run(['uv', 'venv', str(environment), '--python', sys.executable], check=True)
             python = environment / ('Scripts/python.exe' if sys.platform == 'win32' else 'bin/python')
             target = str(artifact) + (f'[{profile}]' if profile else '')
-            subprocess.run(['uv', 'pip', 'install', '--python', str(python), target], check=True, cwd=outside)
+            command = ['uv', 'pip', 'install', '--python', str(python), target]
+            constraints = ROOT / 'profiles' / 'development-constraints.txt'
+            if constraints.exists():
+                command += ['--overrides', str(constraints)]
+            subprocess.run(command, check=True, cwd=outside)
             subprocess.run([str(python), '-I', '-m', 'unittest', 'discover', '-s', str(ROOT / 'tests'), '-v'], check=True, cwd=outside)
             subprocess.run(['uv', 'pip', 'check', '--python', str(python)], check=True, cwd=outside)
             probe = subprocess.run([str(python), '-I', '-c', '''
 from importlib import metadata
 import json
-names=('hypnosis','carets','expose-interface','hidden-moves','hidden-moves-workspace','parse-md','backpack-store','func-seq','headless-spreadsheets','thoughtform','thoughtformula')
+names=('hypnosis','carets','expose-interface','hidden-moves','hidden-moves-workspace','parse-md','backpack-store','function-sequence','headless-spreadsheets','thoughtform','thoughtformula')
 result={}
 for name in names:
     try: d=metadata.distribution(name)

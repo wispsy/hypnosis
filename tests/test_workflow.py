@@ -6,11 +6,11 @@ import unittest
 from hypnosis.workflow import WorkflowIdentity, training_workflow
 
 
-@unittest.skipUnless(importlib.util.find_spec('func_seq'),'optional workflow profile is not installed')
+@unittest.skipUnless(importlib.util.find_spec('function_sequence'),'optional workflow profile is not installed')
 class WorkflowTests(unittest.TestCase):
     def test_completed_stages_are_not_replayed_and_identity_changes_are_refused(self):
         from dataclasses import replace
-        from func_seq import DefinitionMismatchError
+        from function_sequence import DefinitionMismatchError
         identity=WorkflowIdentity(*[str(n)*64 for n in (1,2,3,4)])
         calls=[]
         def prepare(): calls.append('prepare');return {'corpus':'selected'}
@@ -32,7 +32,7 @@ class WorkflowTests(unittest.TestCase):
             self.assertEqual(len(calls),4)
 
     def test_uncertain_effect_requires_explicit_retry(self):
-        from func_seq import RecoveryRequiredError,StepFailedError
+        from function_sequence import RecoveryRequiredError,StepFailedError
         attempts=[]
         def prepare(): return {'ready':True}
         def train(value):

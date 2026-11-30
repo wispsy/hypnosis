@@ -1,4 +1,4 @@
-"""Explicit resource admission over func_seq's durable stage lifecycle."""
+"""Explicit resource admission over function_sequence's durable stage lifecycle."""
 import asyncio
 from dataclasses import asdict, dataclass
 import json
@@ -99,7 +99,7 @@ async def coordinate(jobs, *, run_id, config_sha256, limits=None, control=None,
     only when explicitly selected; the default model cache key serializes work.
     Checkpoints may hold private values. Retry after uncertain work is explicit.
     """
-    from func_seq import Script
+    from function_sequence import Script
     _identifier(run_id)
     _sha(config_sha256)
     limits = limits if limits is not None else JobLimits()

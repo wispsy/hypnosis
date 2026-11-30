@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-AVAILABLE = all(importlib.util.find_spec(name) for name in ('hidden_moves', 'hidden_moves_workspace', 'parse_md', 'func_seq', 'backpack_store', 'headless_spreadsheets'))
+AVAILABLE = all(importlib.util.find_spec(name) for name in ('hidden_moves', 'hidden_moves_workspace', 'parse_md', 'function_sequence', 'backpack_store', 'headless_spreadsheets'))
 
 
 @unittest.skipUnless(AVAILABLE, 'application extra required')

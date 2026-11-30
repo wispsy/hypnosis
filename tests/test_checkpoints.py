@@ -6,7 +6,7 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 
-AVAILABLE=all(importlib.util.find_spec(name) for name in ('thoughtformula','thoughtform','backpack_store','func_seq'))
+AVAILABLE=all(importlib.util.find_spec(name) for name in ('thoughtformula','thoughtform','backpack_store','function_sequence'))
 
 
 @unittest.skipUnless(AVAILABLE,'optional full training profile is not installed')
@@ -66,7 +66,7 @@ class CheckpointTests(unittest.TestCase):
                 result=run_job(corpus,root/'first',config,recipe=recipe)
             self.assertEqual(result['status'],'limited');self.assertTrue(result['training']['history_limited'])
             self.assertEqual(len(list((root/'first/checkpoints').glob('step-*/artifact.json'))),1)
-            from func_seq import StepFailedError
+            from function_sequence import StepFailedError
             with self.assertRaises(StepFailedError) as failed:
                 run_job(corpus,root/'bad',replace(config,run_id='bad',seed=8),recipe=recipe,
                         continue_artifact=root/'first/artifact.json')

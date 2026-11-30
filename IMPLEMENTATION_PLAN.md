@@ -294,3 +294,8 @@ before main, retain passing current-head evidence and update the Project/issues
 at integration. Keep numerical training in Thoughtformula, recipes/artifacts in
 Thoughtform, capability dispatch in Hidden Moves, storage in Backpack, scheduling
 in func_seq and document/table semantics in their owning libraries.
+
+
+## Function Sequence adoption
+
+The canonical workflow dependency is function-sequence 0.2.0; imports use function_sequence. The migration preserves workflow/source/config identity, completed-stage non-replay, explicit uncertain-effect recovery and the separation of numerical model checkpoints. The temporary development constraint selects an immutable upstream revision until index publication is verified. Hidden Moves composition adoption and installed 0.2.0 publication follow in HYP-FS-02/HYP-FS-03. No long training run is part of migration qualification.

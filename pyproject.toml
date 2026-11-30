@@ -27,7 +27,7 @@ application = [
     "hidden-moves-workspace==0.1.0a2",
     "parse-md==0.1.0",
     "backpack-store==0.2.0",
-    "func-seq==0.1.0",
+    "function-sequence==0.2.0",
     "headless-spreadsheets==0.1.1",
 ]
 context = [
@@ -35,7 +35,7 @@ context = [
     "parse-md==0.1.0",
 ]
 tools = ["hidden-moves==0.1.1"]
-workflow = ["func-seq==0.1.0"]
+workflow = ["function-sequence==0.2.0"]
 records = ["backpack-store==0.2.0"]
 data = [
     "parse-md==0.1.0",
@@ -47,7 +47,7 @@ training = [
     "parse-md==0.1.0",
     "thoughtform[thoughtformula]==0.1.0a1",
     "backpack-store==0.2.0",
-    "func-seq==0.1.0",
+    "function-sequence==0.2.0",
     "engl==0.1.0a1",
     "parse-mw==0.1.0",
 ]

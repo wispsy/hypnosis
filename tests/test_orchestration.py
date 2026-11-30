@@ -7,14 +7,14 @@ from hypnosis.orchestration import RoleJob, JobLimits, coordinate
 from hypnosis.runtime import RunControl
 
 try:
-    import func_seq
+    import function_sequence
 except ImportError:
-    func_seq = None
+    function_sequence = None
 
 SHA = 'a'*64
 
 
-@unittest.skipUnless(func_seq, 'workflow extra required')
+@unittest.skipUnless(function_sequence, 'workflow extra required')
 class OrchestrationTests(unittest.IsolatedAsyncioTestCase):
     async def test_admission_concurrency_serial_cache_and_shared_budgets(self):
         active, peak = 0, 0
@@ -77,5 +77,5 @@ class OrchestrationTests(unittest.IsolatedAsyncioTestCase):
             second = await coordinate(jobs, run_id='persist', config_sha256=SHA, checkpoint=checkpoint)
             self.assertEqual(first.receipt(), second.receipt())
             self.assertEqual(calls, ['called'])
-            with self.assertRaises(func_seq.DefinitionMismatchError):
+            with self.assertRaises(function_sequence.DefinitionMismatchError):
                 await coordinate(jobs, run_id='persist', config_sha256='b'*64, checkpoint=checkpoint)

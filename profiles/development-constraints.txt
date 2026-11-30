@@ -1,0 +1,1 @@
+function-sequence @ git+https://github.com/wispsy/function-sequence@1eea08f95a6f9a16e5c4f1f57b5ff101cb68c9c3

@@ -11,18 +11,18 @@ def collect_completed_job(directory,corpus,settings,*,parent_artifact=None,conti
     """Recollect only a durably completed workflow, without retry authority.
 
     No optimizer stage may be repeated. The native checkpoint and persisted
-    report must agree before invoking the identical CLI; func_seq independently
+    report must agree before invoking the identical CLI; function_sequence independently
     validates the selected job and refuses uncertainty or changed definitions.
     """
     from thoughtform.artifacts import load_artifact
-    from func_seq import CheckpointStore
+    from function_sequence import CheckpointStore
     directory=Path(directory)
     report=_read(directory/'result.json')
     artifact=load_artifact(directory/'artifact.json')
     checkpoint=artifact.receipt['checkpoint']['sha256']
     if report.get('status') not in ('completed','limited') or report['training']['checkpoint_sha256']!=checkpoint:
         raise ValueError('No matching completed training receipt to recollect')
-    # This is a read of func_seq's passive receipt, not a second workflow engine.
+    # This is a read of function_sequence's passive receipt, not a second workflow engine.
     # The CLI below remains authoritative for loading and validating progress.
     progress=CheckpointStore(directory/'workflow.json').read()
     if progress is None or progress['status']!='completed':
