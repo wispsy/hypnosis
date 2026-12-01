@@ -1,9 +1,14 @@
 # Hypnosis
 
-Initial PyPI preview: **0.1.0a1**. Data and training use published
+Current release: **0.2.0**. Data and training use published
 `parse-mw==0.1.0`; optional profiles select exact published package versions.
 No weights or datasets are distributed. [Wispsy Releases](https://github.com/orgs/wispsy/projects/31)
 tracks verified publication separately from current main development.
+
+The workflow profile uses Function Sequence 0.2.0. Tools and application profiles
+select Hidden Moves 0.2.0 and its composition integration. Selected composite tools
+share finite operation and depth budgets, while top-level tool-call limits retain
+their existing meaning. Legacy package names are not required.
 
 Bounded harness execution, orchestration and a Carets terminal application.
 Python 3.14+. Source development is tracked in
@@ -42,7 +47,7 @@ still supply compatible model/tokenizer instances and serialize shared model
 access. No model/data download, training or inference starts on import.
 
 Selected tools use Hidden Moves catalogs; context uses Workspace and Parse MD;
-durable jobs use func_seq; records use Backpack; training stays in Thoughtformula.
+durable jobs use Function Sequence; records use Backpack; training stays in Thoughtformula.
 Measured harness trials use actual verifier outcomes and a heldout regression
 gate with explicit promotion. Ollama remains deferred. Importing the package
 never activates providers, trains weights or downloads data.
@@ -108,7 +113,7 @@ source text or transcripts. A repeated matching write is idempotent for workflow
 recovery; a conflicting receipt is refused. One workflow owns the job writer.
 
 The optional `workflow` profile composes explicit trusted prepare, train,
-evaluate and register callables with func_seq. `WorkflowIdentity` binds corpus,
+evaluate and register callables with Function Sequence. `WorkflowIdentity` binds corpus,
 source selection, recipe and job configuration into its version. Its existing
 checkpoint preserves completed stages and requires explicit retry/restart after
 an uncertain interrupted effect. Native numerical checkpoints remain separate.
@@ -159,7 +164,7 @@ predeclared printable ASCII alphabet. Unknown text exclusions are counted.
 Curriculum and shuffle runs consume the same fixed document windows.
 
 Each new destination binds corpus/source/config/recipe/parent identities.
-func_seq owns prepare/train/evaluate/register progress, Thoughtformula owns
+Function Sequence owns prepare/train/evaluate/register progress, Thoughtformula owns
 lossless `.tft` numerical state and `.mgpt` inference exports, Thoughtform owns
 the passive sidecar, and Backpack holds structural receipts. `result.json`
 contains before/after held-out measurements and explicit denominators. Weights,

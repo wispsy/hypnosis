@@ -51,7 +51,7 @@ Shared model work stays sequential. A model artifact is never a dynamic plugin.
 `ApplicationServices` accepts an explicit Workspace, ContextSource tuple,
 selected Hidden Moves catalog, producer/verifier/repair callbacks, and optional
 TrialCase/evaluator pairs. `run_application(plan, services, ...)` coordinates
-retrieval, solving and measurement through existing func_seq stages. The caller
+retrieval, solving and measurement through existing Function Sequence stages. The caller
 provides immutable task/provider source identities and a HarnessConfig. Domain
 callbacks enforce their selected authority and artifact policy; retrieved text
 never changes tool selection or imports a provider.
