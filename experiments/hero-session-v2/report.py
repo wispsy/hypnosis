@@ -78,7 +78,7 @@ def export_session(session,runtime,recovery,controller_sha256):
     result['execution_issue']='https://github.com/wispsy/hypnosis/issues/34'
     result['runtime']=pick(runtime,('python','wheel_sha256','code_commit','module_is_installed'))
     result['runtime']['controller_sha256']=controller_sha256
-    packages=('hypnosis','thoughtform','thoughtformula','carets','expose-interface','engl','parse-md','func-seq','backpack-store')
+    packages=('hypnosis','thoughtform','thoughtformula','carets','expose-interface','engl','parse-md','function-sequence','backpack-store')
     result['runtime']['sources']=pick(runtime.get('sources',{}),packages)
     result['runtime']['versions']=pick(runtime.get('versions',{}),packages)
     result['probe']=pick(session.get('probe',{}),('steps','seconds','step_seconds','parameters','vocabulary_size','recipe_sha256'))

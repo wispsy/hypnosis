@@ -18,6 +18,6 @@ keep their own workspace baseline/artifacts when persistent diff review is neede
 The library does not execute generated code; a caller-selected verifier has only
 the authority granted by its configured implementation and selected tools.
 
-Existing func_seq workflows remain the durable lifecycle owner. This finite repair
+Existing Function Sequence workflows remain the durable lifecycle owner. This finite repair
 policy is a domain operation that can be a trusted workflow/job stage; it does
 not implement a second recovery journal or silently retry uncertain effects.

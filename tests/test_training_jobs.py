@@ -9,7 +9,7 @@ import subprocess
 import sys
 from threading import Event
 
-AVAILABLE=all(importlib.util.find_spec(name) for name in ('thoughtformula','backpack_store','func_seq'))
+AVAILABLE=all(importlib.util.find_spec(name) for name in ('thoughtformula','backpack_store','function_sequence'))
 if AVAILABLE:
     import thoughtformula
     AVAILABLE=hasattr(thoughtformula,'TrainingConfig')
@@ -50,7 +50,7 @@ class TrainingJobTests(unittest.TestCase):
                 self.assertEqual(ledger.recall(TrainingReceipt,'coding-fixture')[0].value.steps,2)
 
     def test_pause_requires_explicit_retry_and_retains_numerical_progress(self):
-        from func_seq import RecoveryRequiredError
+        from function_sequence import RecoveryRequiredError
         from hypnosis.training import JobConfig,run_job
         from thoughtformula import load_training_checkpoint
         with TemporaryDirectory() as directory:

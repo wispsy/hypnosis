@@ -49,7 +49,7 @@ def _run(corpus,destination,pilot_corpus,previous_pilot,*,budget=3600,smoke=Fals
     summary={'schema':'hero-session/2',**schedule,'fixture_smoke':smoke,'corpus_sha256':current['sha256'],
         'corpus':{k:current[k] for k in ('documents','splits','bytes')},'runs':{},'status':'running',
         'software':{'python':sys.version.split()[0],'packages':{name:metadata.version(name) for name in
-            ('hypnosis','thoughtform','thoughtformula','parse-md','engl','backpack-store','func-seq')}},
+            ('hypnosis','thoughtform','thoughtformula','parse-md','engl','backpack-store','function-sequence')}},
         'limits':['single seed','next-token loss and syntax do not prove factual or functional correctness',
                   'different tokenizer families are not directly compared','no automatic promotion or model-weight publication']}
     write(destination/'session.json',summary);print(json.dumps(schedule),flush=True)
@@ -147,7 +147,7 @@ print(json.dumps({'status':'completed',**benchmark_job(sys.argv[1],sys.argv[2],s
 
 
 def run(corpus,destination,pilot_corpus,previous_pilot,*,budget=3600,smoke=False,resume=False):
-    from func_seq import CheckpointStore
+    from function_sequence import CheckpointStore
     path=Path(destination).resolve()
     # Reuse the workflow library's ownership contract, including stale-lock refusal.
     with CheckpointStore(path.with_name(path.name+'.session')).owned():

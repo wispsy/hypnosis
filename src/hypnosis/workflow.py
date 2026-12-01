@@ -1,4 +1,4 @@
-"""Trusted training stages composed through func_seq's existing lifecycle."""
+"""Trusted training stages composed through function_sequence's existing lifecycle."""
 from dataclasses import asdict, dataclass
 import hashlib
 import json
@@ -28,10 +28,10 @@ def training_workflow(run_id, identity, *, prepare, train, evaluate, register):
     """Accept trusted callables, never callable names from serialized input.
 
     Call `.run(checkpoint=explicit_path, retry=True)` only after reviewing an
-    uncertain failed/interrupted stage. func_seq persists completed results and
+    uncertain failed/interrupted stage. function_sequence persists completed results and
     refuses changed definitions. Numerical state is a separate native checkpoint.
     """
-    from func_seq import Script
+    from function_sequence import Script
     _identifier(run_id)
     if type(identity) is not WorkflowIdentity: raise TypeError('Use WorkflowIdentity')
     script=Script(run_id,version=identity.version)

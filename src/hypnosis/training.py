@@ -366,7 +366,7 @@ class _Job:
 def run_job(corpus,destination,config,*,parent_artifact=None,continue_artifact=None,recipe=None,retry=False,observer=None,stop=None):
     """Run/resume an explicit local job. Retry never means a fresh optimizer."""
     from thoughtform.recipes import HERO,HERO_CODING,ModelRecipe
-    from func_seq import StepFailedError
+    from function_sequence import StepFailedError
     if type(config) is not JobConfig: raise TypeError('Use JobConfig')
     if recipe is None:
         if config.profile=='pilot-v1': recipe=HERO if config.model_id=='hero' else HERO_CODING
