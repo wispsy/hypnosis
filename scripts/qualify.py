@@ -23,9 +23,6 @@ def main():
             python = environment / ('Scripts/python.exe' if sys.platform == 'win32' else 'bin/python')
             target = str(artifact) + (f'[{profile}]' if profile else '')
             command = ['uv', 'pip', 'install', '--python', str(python), target]
-            constraints = ROOT / 'profiles' / 'development-constraints.txt'
-            if constraints.exists():
-                command += ['--overrides', str(constraints)]
             subprocess.run(command, check=True, cwd=outside)
             subprocess.run([str(python), '-I', '-m', 'unittest', 'discover', '-s', str(ROOT / 'tests'), '-v'], check=True, cwd=outside)
             subprocess.run(['uv', 'pip', 'check', '--python', str(python)], check=True, cwd=outside)

@@ -15,7 +15,7 @@ byte limit. Oversized results are discarded; trusted callbacks must also bound
 their own allocations and external effects. One elapsed-time budget covers the
 run; synchronous work settles cooperatively through the owned worker adapter.
 
-func_seq journals each deterministic wave, including child outcomes. An explicit
+Function Sequence journals each deterministic wave, including child outcomes. An explicit
 checkpoint path can contain private result values and stays local. Completed
 stages are not replayed; changed definitions are refused. Reviewing uncertain
 interrupted effects before explicitly selecting `retry=True` remains the caller's
