@@ -1,4 +1,13 @@
-# Hypnosis
+<table>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/wispsy/hypnosis/main/docs/assets/hypnosis-avatar.png" width="75" alt="" /></td>
+    <td>
+      <h1>hypnosis</h1>
+      <a href="https://pypi.org/project/hypnosis/"><img src="https://img.shields.io/pypi/v/hypnosis" alt="PyPI" /></a>
+      <a href="https://pypi.org/project/hypnosis/"><img src="https://img.shields.io/pypi/pyversions/hypnosis" alt="Supported Python versions" /></a>
+    </td>
+  </tr>
+</table>
 
 Current release: **0.2.0**. Data and training use published
 `parse-mw==0.1.0`; optional profiles select exact published package versions.
@@ -13,6 +22,14 @@ their existing meaning. Legacy package names are not required.
 Bounded harness execution, orchestration and a Carets terminal application.
 Python 3.14+. Source development is tracked in
 [Cohesion Block B](https://github.com/orgs/wispsy/projects/28).
+
+## Quickstart
+
+```sh
+python -m pip install hypnosis
+hypnosis --help
+```
+
 
 ```sh
 uv sync

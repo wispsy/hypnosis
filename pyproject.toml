@@ -2,6 +2,7 @@
 name = "hypnosis"
 version = "0.2.0"
 description = "Bounded harness execution, orchestration and a Carets application."
+keywords = ["agent-harness", "llm-orchestration"]
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE.md"]
@@ -18,8 +19,8 @@ dependencies = [
 hypnosis = "hypnosis:main"
 
 [build-system]
-requires = ["uv_build>=0.13.6,<0.14.0"]
-build-backend = "uv_build"
+requires = ["evok-build==0.2.0"]
+build-backend = "evok_build.backend"
 
 [project.optional-dependencies]
 application = [
@@ -56,5 +57,5 @@ training = [
 Source = "https://github.com/wispsy/hypnosis"
 Project = "https://github.com/orgs/wispsy/projects/28"
 
-[tool.uv.build-backend]
+[tool.evok-build]
 source-include = ["docs/**", "tests/**", "scripts/**", "experiments/**", "IMPLEMENTATION_PLAN.md"]
