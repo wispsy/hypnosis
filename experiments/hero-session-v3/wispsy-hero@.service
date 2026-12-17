@@ -1,0 +1,42 @@
+[Unit]
+Description=Wispsy Hero Nano training (%i)
+StartLimitIntervalSec=12h
+StartLimitBurst=4
+
+[Service]
+Type=notify
+NotifyAccess=main
+User=wispsy-training
+Group=wispsy-training
+Slice=wispsy-training.slice
+WorkingDirectory=/srv/wispsy/training
+ExecStart=/srv/wispsy/training/runtime/venv/bin/python -I -u /srv/wispsy/training/runtime/controller.py /srv/wispsy/training %i
+UMask=0077
+Nice=12
+IOSchedulingClass=idle
+Restart=on-abnormal
+RestartSec=8
+TimeoutStartSec=5min
+TimeoutStopSec=2min
+WatchdogSec=5min
+KillMode=control-group
+NoNewPrivileges=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+ReadWritePaths=/srv/wispsy/training/state /srv/wispsy/training/backups
+InaccessiblePaths=-/run/libvirt -/run/docker.sock -/run/lxd -/run/podman -/run/systemd/private -/run/dbus
+
+[Install]
+WantedBy=multi-user.target
