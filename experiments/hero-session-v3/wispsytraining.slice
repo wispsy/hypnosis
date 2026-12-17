@@ -2,7 +2,6 @@
 Description=Wispsy background model training
 
 [Slice]
-CPUAccounting=yes
 CPUWeight=10
 CPUQuota=125%
 IOAccounting=yes
