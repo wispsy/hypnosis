@@ -1,0 +1,14 @@
+[Unit]
+Description=Wispsy background model training
+
+[Slice]
+CPUAccounting=yes
+CPUWeight=10
+CPUQuota=125%
+IOAccounting=yes
+IOWeight=10
+MemoryAccounting=yes
+MemoryHigh=1G
+MemoryMax=2G
+MemorySwapMax=128M
+TasksMax=32
