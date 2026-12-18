@@ -80,3 +80,12 @@ Keep the service stopped, confirm the recorded lock owner is gone, inspect
 the retained workflow and native checkpoint, and archive the stale lock before
 starting the service again. The session identity and deadline stay in the
 existing session receipt.
+
+## Authored evaluation
+
+Run `hypnosis evaluate-hero ARTIFACT` with the training extra. The
+`hero-eval/2` fixture records case and behavioral-check denominators for
+comprehension, arithmetic, Python syntax, completion and scalar functional
+correctness. Scalar candidates are restricted to a single bounded return
+expression. Results contain case IDs and scores. Training data selection
+and promotion decisions are independent of these diagnostics.

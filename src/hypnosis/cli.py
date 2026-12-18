@@ -77,6 +77,12 @@ def build_interface(*, output_stream=None):
         from .checkpoints import index_run
         return index_run(directory,database,root)
 
+    @app.command(name='evaluate-hero')
+    def evaluate_hero(artifact: str):
+        """Score one local Hero checkpoint against the authored evaluation suite."""
+        from .hero_evaluation import evaluate_artifact
+        return evaluate_artifact(artifact)
+
     @app.command(name='checkpoints')
     def checkpoints(database: str, root: str, model_id: str = '', profile: str = '', limit: int = 50, cursor: str = ''):
         """List a bounded page of a local Hero checkpoint collection."""
