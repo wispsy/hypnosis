@@ -77,6 +77,12 @@ def build_interface(*, output_stream=None):
         from .checkpoints import index_run
         return index_run(directory,database,root)
 
+    @app.command(name='benchmark-hero-scale')
+    def benchmark_hero_scale(corpus: str, tokenizer_artifact: str, seconds: float = 10):
+        """Benchmark three experimental shapes with equal process CPU budgets."""
+        from .scale_benchmark import benchmark
+        return benchmark(corpus,tokenizer_artifact,seconds)
+
     @app.command(name='checkpoints')
     def checkpoints(database: str, root: str, model_id: str = '', profile: str = '', limit: int = 50, cursor: str = ''):
         """List a bounded page of a local Hero checkpoint collection."""
