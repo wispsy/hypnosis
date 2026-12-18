@@ -2,17 +2,17 @@
 
 import ast
 from dataclasses import dataclass
+from hashlib import sha256
+import json
+from pathlib import Path
 import re
 
 
-SUITE = "hero-eval/2"
+SUITE = "hero-eval/2.1"
 MAX_OUTPUT = 4096
-ALLOWED_EXPRESSION = (
-    ast.Expression, ast.Constant, ast.Name, ast.Load, ast.BinOp, ast.UnaryOp,
-    ast.Compare, ast.IfExp, ast.BoolOp, ast.Add, ast.Sub, ast.Mult,
-    ast.FloorDiv, ast.Mod, ast.UAdd, ast.USub, ast.Not, ast.And, ast.Or,
-    ast.Eq, ast.NotEq, ast.Lt, ast.LtE, ast.Gt, ast.GtE,
-)
+CATEGORIES = ("comprehension", "arithmetic", "python-syntax", "code-completion",
+              "output-prediction", "functional", "general-language")
+MAX_SEALED_BYTES = 64 * 1024
 
 
 @dataclass(frozen=True)
@@ -48,13 +48,13 @@ CASES = (
     Case("syntax-tuple", "python-syntax", "Complete the tuple to make valid Python.\npair = (1,",
          " 2)", prefix="pair = (1,"),
     Case("complete-signed", "code-completion", "Complete the expression for the difference.\ndef solve(a, b):\n    return ",
-         "a - b", prefix="def solve(a, b):\n    return ", inputs=(((8, 3), 5), ((0, 4), -4), ((-2, -3), 1))),
+         "a - b", prefix="def solve(a, b):\n    return "),
     Case("complete-parity", "code-completion", "Complete the expression for whether n is even.\ndef solve(n):\n    return ",
-         "n % 2 == 0", prefix="def solve(n):\n    return ", inputs=(((0,), True), ((-3,), False), ((8,), True))),
+         "n % 2 == 0", prefix="def solve(n):\n    return "),
     Case("complete-clamp", "code-completion", "Return x if positive, otherwise zero.\ndef solve(x):\n    return ",
-         "x if x > 0 else 0", prefix="def solve(x):\n    return ", inputs=(((-7,), 0), ((0,), 0), ((5,), 5))),
+         "x if x > 0 else 0", prefix="def solve(x):\n    return "),
     Case("complete-tens", "code-completion", "Return the tens digit of a nonnegative integer.\ndef solve(n):\n    return ",
-         "n // 10 % 10", prefix="def solve(n):\n    return ", inputs=(((7,), 0), ((42,), 4), ((173,), 7))),
+         "n // 10 % 10", prefix="def solve(n):\n    return "),
     Case("function-max", "functional", "Write only def solve(a, b): returning the larger integer.\n",
          "def solve(a, b):\n    return a if a >= b else b",
          inputs=(((3, -7), 3), ((-9, -2), -2), ((0, 0), 0), ((2, 11), 11))),
@@ -67,81 +67,106 @@ CASES = (
     Case("function-div", "functional", "Write only def solve(a, b): returning the floor quotient, or zero when b is zero.\n",
          "def solve(a, b):\n    return a // b if b != 0 else 0",
          inputs=(((-7, 3), -3), ((9, 0), 0), ((7, 3), 2), ((4, -3), -2))),
+    Case("output-slice", "output-prediction", "What single line prints?\nprint('train'[1:4])\n", "rai", "rai"),
+    Case("output-range", "output-prediction", "What integer prints?\nprint(sum(range(1, 5, 2)))\n", "4", "4"),
+    Case("output-index", "output-prediction", "What integer prints?\nprint([3, 5, 7][-2])\n", "5", "5"),
+    Case("output-repeat", "output-prediction", "What single line prints?\nprint('ab' * 2)\n", "abab", "abab"),
+    Case("language-plural", "general-language", "Give only the plural of 'child'.\n", "children", "children"),
+    Case("language-antonym", "general-language", "Which word is the opposite of 'absent': present or quiet?\n", "present", "present"),
+    Case("language-tense", "general-language", "Give only the past tense of 'write'.\n", "wrote", "wrote"),
+    Case("language-word", "general-language", "Fill the blank with one word: The keys ___ on the table. Answer 'is' or 'are'.\n", "are", "are"),
 )
 
+VALIDATION = {
+    "read-condition", "read-comparison", "math-product", "math-remainder", "syntax-list", "syntax-tuple",
+    "complete-clamp", "complete-tens", "function-scale", "function-div", "output-index", "output-repeat",
+    "language-tense", "language-word",
+}
 
-def scalar_function(source):
-    """Extract one bounded pure integer expression and reject executable statements."""
-    tree = ast.parse(source)
-    if len(tree.body) != 1 or not isinstance(tree.body[0], ast.FunctionDef):
-        raise ValueError("Expected one scalar function")
-    function = tree.body[0]
-    args = function.args
-    if (function.name != "solve" or function.decorator_list or function.returns or function.type_params
-            or args.posonlyargs or args.kwonlyargs or args.vararg or args.kwarg or args.defaults
-            or any(arg.annotation for arg in args.args)
-            or len(function.body) != 1 or not isinstance(function.body[0], ast.Return)
-            or function.body[0].value is None):
-        raise ValueError("Expected solve with plain arguments and one return expression")
-    names = [arg.arg for arg in args.args]
-    expression = ast.Expression(function.body[0].value)
-    nodes = tuple(ast.walk(expression))
-    if len(nodes) > 64 or any(not isinstance(node, ALLOWED_EXPRESSION) for node in nodes):
-        raise ValueError("Expression is outside the scalar fixture policy")
-    for node in nodes:
-        if isinstance(node, ast.Name) and node.id not in names:
-            raise ValueError("Expression uses an undeclared name")
-        if isinstance(node, ast.Constant) and (type(node.value) not in (bool, int) or abs(node.value) > 10000):
-            raise ValueError("Expression contains an unsupported constant")
-    return names, compile(expression, "<hero-scalar-fixture>", "eval")
+
+def _normalize(text):
+    return " ".join(text.strip().rstrip(".").casefold().split())
 
 
 def score(case, response):
+    """Check text, syntax or a reference AST without executing candidate code."""
+    if case.category == "functional":
+        return None
     if not isinstance(response, str) or not response.strip() or len(response) > MAX_OUTPUT:
-        return False, 0, len(case.inputs)
-    if case.category == "comprehension":
-        clean = " ".join(response.strip().rstrip(".").casefold().split())
-        return clean == case.expected.casefold(), 0, 0
+        return False
+    if case.category in ("comprehension", "general-language"):
+        return _normalize(response) == case.expected.casefold()
+    if case.category == "output-prediction":
+        return response.strip() == case.expected
     if case.category == "arithmetic":
         clean = response.strip().rstrip(".")
-        return bool(re.fullmatch(r"[+-]?[0-9]{1,12}", clean) and int(clean) == int(case.expected)), 0, 0
+        return bool(re.fullmatch(r"[+-]?[0-9]{1,12}", clean) and int(clean) == int(case.expected))
     try:
+        parsed = ast.parse(case.prefix + response)
         if case.category == "python-syntax":
-            return bool(ast.parse(case.prefix + response).body), 0, 0
-        names, code = scalar_function(case.prefix + response)
-        passed = 0
-        for inputs, expected in case.inputs:
-            try:
-                value = eval(code, {"__builtins__": {}}, dict(zip(names, inputs, strict=True)))
-            except (ValueError, ArithmeticError):
-                continue
-            passed += type(value) is type(expected) and value == expected
-        return passed == len(case.inputs), passed, len(case.inputs)
+            return bool(parsed.body)
+        return ast.dump(parsed) == ast.dump(ast.parse(case.prefix + case.reference))
     except (ValueError, SyntaxError, RecursionError):
-        return False, 0, len(case.inputs)
+        return False
 
 
-def evaluate_cases(generate):
-    """Score each authored case, returning all denominators and no generated text."""
+def _sealed_cases(path, expected_digest):
+    with Path(path).open("rb") as stream:
+        raw = stream.read(MAX_SEALED_BYTES + 1)
+    if len(raw) > MAX_SEALED_BYTES or sha256(raw).hexdigest() != expected_digest:
+        raise ValueError("Sealed test cohort does not match its pinned digest and byte budget")
+    receipt = json.loads(raw)
+    if receipt.get("schema") != "hero-sealed-cohort/1" or receipt.get("suite") != SUITE:
+        raise ValueError("Unsupported sealed test cohort")
+    rows = receipt["cases"]
+    if type(rows) is not list or not 1 <= len(rows) <= 64:
+        raise ValueError("Select a bounded sealed cohort")
+    cases = tuple(Case(**row) for row in rows)
+    ids = {case.id for case in CASES}
+    prompts = {case.prompt for case in CASES}
+    for case in cases:
+        if (type(case.id) is not str or not re.fullmatch("[a-z0-9-]{1,64}", case.id) or
+                any(type(value) is not str or len(value) > MAX_OUTPUT for value in
+                    (case.prompt, case.reference, case.expected, case.prefix)) or
+                not case.prompt or case.category not in CATEGORIES or
+                type(case.inputs) not in (tuple, list) or len(case.inputs) > 32 or
+                case.id in ids or case.prompt in prompts):
+            raise ValueError("Sealed cohort contains an invalid or overlapping case")
+        ids.add(case.id)
+        prompts.add(case.prompt)
+    return cases
+
+
+def evaluate_cases(generate, *, cohort="development", sealed_path=None, sealed_sha256=None):
+    """Score a finite cohort. Functional checks remain pending isolation."""
+    if cohort == "sealed-test" and sealed_path and sealed_sha256:
+        cases = _sealed_cases(sealed_path, sealed_sha256)
+    elif cohort in ("development", "validation") and not sealed_path and not sealed_sha256:
+        cases = tuple(case for case in CASES if (case.id in VALIDATION) == (cohort == "validation"))
+    else:
+        raise ValueError("Select one compatible evaluation cohort and its required identity")
     categories = {}
     rows = []
-    for case in CASES:
-        if not score(case, case.reference)[0]:
+    for case in cases:
+        functional = case.category == "functional"
+        if not functional and not score(case, case.reference):
             raise ValueError(f"Reference fixture failed: {case.id}")
-        passed, checks_passed, checks = score(case, generate(case.prompt))
-        totals = categories.setdefault(case.category, {"passed": 0, "cases": 0, "checks_passed": 0, "checks": 0})
-        totals["passed"] += passed
+        passed = None if functional else score(case, generate(case.prompt))
+        totals = categories.setdefault(case.category, {"passed": 0, "cases": 0, "scored": 0, "checks_run": 0,
+                                                       "checks_available": 0})
+        totals["passed"] += passed is True
         totals["cases"] += 1
-        totals["checks_passed"] += checks_passed
-        totals["checks"] += checks
-        rows.append({"id": case.id, "passed": passed, "checks_passed": checks_passed, "checks": checks})
-    return {"status": "completed", "suite": SUITE, "categories": categories, "cases": rows}
+        totals["scored"] += passed is not None
+        totals["checks_available"] += len(case.inputs) if functional else 0
+        rows.append({"id": case.id, "status": "execution-disabled" if functional else "scored", "passed": passed})
+    return {"status": "completed", "suite": SUITE, "cohort": cohort,
+            "cohort_sha256": sealed_sha256, "categories": categories, "cases": rows}
 
 
-def evaluate_artifact(path):
+def evaluate_artifact(path, **options):
     from thoughtform.artifacts import load_artifact
 
     artifact = load_artifact(path)
     adapter = artifact.adapter()
-    result = evaluate_cases(lambda prompt: "".join(delta.text for delta in adapter.stream(prompt)))
+    result = evaluate_cases(lambda prompt: "".join(delta.text for delta in adapter.stream(prompt)), **options)
     return {**result, "artifact_sha256": artifact.receipt["checkpoint"]["sha256"]}

@@ -89,3 +89,24 @@ comprehension, arithmetic, Python syntax, completion and scalar functional
 correctness. Scalar candidates are restricted to a single bounded return
 expression. Results contain case IDs and scores. Training data selection
 and promotion decisions are independent of these diagnostics.
+
+## Authored Hero evaluation
+
+`hypnosis evaluate-hero ARTIFACT` selects the development cohort. Pass
+`--cohort validation` for the disjoint validation cohort. The result records
+the suite, cohort, checkpoint identity, per-category denominators, and case
+outcomes. Source prompts and generated output stay local.
+
+The suite checks authored reading, arithmetic, general language, expected
+Python output, syntax, and short completion. Syntax cases parse a bounded
+response and completion cases compare its AST with the authored expression.
+Functional cases have independently checked expected input/output vectors.
+Their results record zero executed checks pending a separately qualified
+execution boundary.
+
+For a separately held cohort, supply `--cohort sealed-test --sealed-path FILE
+--sealed-sha256 DIGEST`. The bounded JSON file uses schema
+`hero-sealed-cohort/1`, declares the installed suite version, and contains
+the authored cases. The runner refuses a wrong digest, a conflicting case
+identifier or an overlapping prompt. Keep this cohort out of training and
+development validation.

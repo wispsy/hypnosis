@@ -78,10 +78,12 @@ def build_interface(*, output_stream=None):
         return index_run(directory,database,root)
 
     @app.command(name='evaluate-hero')
-    def evaluate_hero(artifact: str):
+    def evaluate_hero(artifact: str, cohort: str = "development", sealed_path: str = "",
+                      sealed_sha256: str = ""):
         """Score one local Hero checkpoint against the authored evaluation suite."""
         from .hero_evaluation import evaluate_artifact
-        return evaluate_artifact(artifact)
+        return evaluate_artifact(artifact, cohort=cohort, sealed_path=sealed_path or None,
+                                 sealed_sha256=sealed_sha256 or None)
 
     @app.command(name='checkpoints')
     def checkpoints(database: str, root: str, model_id: str = '', profile: str = '', limit: int = 50, cursor: str = ''):
