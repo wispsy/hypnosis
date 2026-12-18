@@ -12,7 +12,12 @@ def fixture(directory):
     relative = "session-04-hero-001/artifact.json"
     sidecar = root / relative
     sidecar.parent.mkdir()
-    sidecar.write_text(json.dumps({"model_id": "hero", "checkpoint": {"sha256": "a" * 64}}))
+    sidecar.write_text(json.dumps({
+        "model_id": "hero", "recipe_sha256": "c" * 64, "parent_sha256": None,
+        "checkpoint": {"file": "model.tft", "sha256": "a" * 64},
+    }))
+    (sidecar.parent / "model.tft").write_bytes(b"fixture has no native weights")
+    (sidecar.parent / "context.json").write_text(json.dumps({"continued_from_sha256": "d" * 64}))
     state = {
         "session": "HERO-SESSION-04", "status": "running", "phase": "hero",
         "started_utc": "2026-12-18T06:00:00+00:00", "deadline_utc": "2026-12-18T16:00:00+00:00",
@@ -47,6 +52,46 @@ class ObservationTests(unittest.TestCase):
             self.assertEqual((comparison["prior"]["loss"], comparison["current"]["loss"]), (3, 2.2))
             with self.assertRaises(ValueError):
                 artifact_path(root, "../artifact.json")
+
+    def test_transient_sidecar_and_unfinished_session_are_not_completion(self):
+        with TemporaryDirectory() as directory:
+            root = fixture(directory)
+            newest = root / "session-04-hero-002"
+            newest.mkdir()
+            (newest / "artifact.json").write_text('{"checkpoint":')
+            report = read_experiment(root)
+            self.assertEqual(report["status"], "observed")
+            self.assertEqual(report["state"], "running")
+            self.assertEqual(len(report["checkpoints"]), 1)
+            receipt = root / "session.json"
+            state = json.loads(receipt.read_text())
+            state.update(status="completed", finished_utc="2026-12-18T14:00:00+00:00")
+            receipt.write_text(json.dumps(state))
+            self.assertEqual(read_experiment(root)["state"], "incomplete")
+
+    def test_matches_complete_samples_to_the_active_job(self):
+        with TemporaryDirectory() as directory:
+            root = fixture(directory)
+            receipt = root / "session.json"
+            state = json.loads(receipt.read_text())
+            state["active"] = {"name": "session-04-hero-001"}
+            receipt.write_text(json.dumps(state))
+            log = root / "host.jsonl"
+            samples = [
+                {"training": {"progress": {"run_id": "session-04-hero-001",
+                                            "step": step, "tokens": step * 30,
+                                            "journal_timestamp_us": timestamp}}}
+                for step, timestamp in ((100, 1_000_000), (120, 11_000_000))
+            ]
+            log.write_text("".join(json.dumps(sample) + "\n" for sample in samples) + '{"latest":')
+            jobs = root / "qualification.json"
+            jobs.write_text(json.dumps([{
+                "platform": "Windows x64", "job_id": 7, "started_utc": "2026-12-18T05:59:00+00:00",
+                "finished_utc": "2026-12-18T06:02:00+00:00",
+            }]))
+            report = read_experiment(root, host_log=log, qualification_log=jobs)
+            self.assertEqual(report["throughput"]["tokens_per_second"], 60)
+            self.assertEqual(report["qualification_overlap"][0]["overlap_seconds"], 120)
 
     def test_carets_views_and_checkpoint_navigation(self):
         from carets import KeyMsg

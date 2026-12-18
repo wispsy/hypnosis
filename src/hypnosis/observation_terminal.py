@@ -36,9 +36,10 @@ def sparkline(values):
 
 
 class ExperimentDashboard:
-    def __init__(self, directory):
+    def __init__(self, directory, *, host_log=None, qualification_log=None):
         self.directory = directory
-        self.report = read_experiment(directory)
+        self.log_options = {"host_log": host_log, "qualification_log": qualification_log}
+        self.report = read_experiment(directory, **self.log_options)
         self.program = None
         self.width, self.height = 80, 24
         self.section, self.selected = 0, 0
@@ -49,7 +50,7 @@ class ExperimentDashboard:
     async def refresh(self):
         while True:
             await asyncio.sleep(2)
-            yield DashboardUpdate(await asyncio.to_thread(read_experiment, self.directory))
+            yield DashboardUpdate(await asyncio.to_thread(read_experiment, self.directory, **self.log_options))
 
     def update(self, message):
         if isinstance(message, WindowSizeMsg):
@@ -81,12 +82,15 @@ class ExperimentDashboard:
 
     def progress(self):
         progress = self.report["progress"]
+        throughput = self.report["throughput"]
+        rate = f"{throughput['tokens_per_second']:.1f} tokens/s" if throughput else "Waiting for timed progress"
         return "\n".join((
             f"{self.report['session']} · {self.report['phase'] or 'starting'}",
             f"Optimizer step  {progress['step'] if progress['step'] is not None else 'waiting'}",
             f"Consumed tokens  {progress['tokens'] if progress['tokens'] is not None else 'waiting'}",
             f"Elapsed {self.report['elapsed_seconds']} s  ·  Remaining {self.report['remaining_seconds']} s",
             f"Heartbeat  {self.report['heartbeat_utc']}",
+            rate,
         ))
 
     def curves(self):
@@ -139,13 +143,14 @@ class ExperimentDashboard:
         ).buffer
 
 
-async def run_dashboard(directory, *, messages=None, input_stream=None, output_stream=None):
+async def run_dashboard(directory, *, messages=None, input_stream=None, output_stream=None,
+                        host_log=None, qualification_log=None):
     input_stream = sys.stdin.buffer if input_stream is None else input_stream
     output_stream = sys.stderr if output_stream is None else output_stream
     terminal = TerminalSession(input_stream, output_stream, options=TerminalOptions(alternate_screen=True))
     if messages is None and (not terminal.capabilities.raw or not terminal.capabilities.tty):
         raise ValueError("Interactive observation requires a supported POSIX TTY")
-    model = ExperimentDashboard(directory)
+    model = ExperimentDashboard(directory, host_log=host_log, qualification_log=qualification_log)
     model.program = Program(model, renderer=CellDiffRenderer(), terminal=terminal,
                             input_stream=input_stream, output_stream=output_stream, stream_buffer=16)
     await model.program.run(messages, stop_on_eof=True, commands=[Command.stream(model.refresh)])
