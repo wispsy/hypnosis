@@ -23,6 +23,10 @@ jobs:
       - run: python -m pip install uv
       - run: >-
           python -m pip --isolated install --only-binary=:all: --require-hashes -r .ci/bootstrap.txt
+      - name: Check package syntax with Peaches
+        run: |
+          python -m pip install --only-binary=:all: --require-hashes -r .ci/peaches.txt
+          python -m peaches check src tests
       - run: ev build --backend declared --dist dist
       - run: python scripts/qualify.py dist "${{ matrix.profile }}"
       - uses: actions/upload-artifact@v4
