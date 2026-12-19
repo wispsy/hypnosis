@@ -3,8 +3,9 @@
     <td><img src="https://raw.githubusercontent.com/wispsy/hypnosis/main/docs/assets/hypnosis-avatar.png" width="75" alt="" /></td>
     <td>
       <h1>hypnosis</h1>
-      <a href="https://pypi.org/project/hypnosis/"><img src="https://img.shields.io/pypi/v/hypnosis" alt="PyPI" /></a>
-      <a href="https://pypi.org/project/hypnosis/"><img src="https://img.shields.io/pypi/pyversions/hypnosis" alt="Supported Python versions" /></a>
+      <a href="https://github.com/wispsy/hypnosis/actions/workflows/tests.yml"><img src="https://img.shields.io/badge/CI%20%F0%9F%8D%91-private-blue" alt="CI 🍑 | private" /></a>
+      <a href="https://pypi.org/project/hypnosis/"><img src="https://img.shields.io/pypi/v/hypnosis" alt="pypi | version" /></a>
+      <a href="#quickstart"><img src="https://img.shields.io/badge/python-3.14%2B-blue" alt="python | 3.14+" /></a>
     </td>
   </tr>
 </table>
@@ -29,6 +30,9 @@ Python 3.14+. Source development is tracked in
 python -m pip install hypnosis
 hypnosis --help
 ```
+
+In a compatible [Evok](https://github.com/wispsy/evok) project, run
+`ev add hypnosis` followed by `ev install`.
 
 
 ```sh
@@ -93,10 +97,10 @@ Select `--database PATH` to retain structural receipts. Select both
 checkpoint collection read-only. With `--extra models` as well, `--artifact PATH`
 loads an explicitly selected local Hero/Hero Coding sidecar for a bounded native
 syntax probe. No generated Python is executed and syntax is not a functional
-correctness test. No model weights change. See [application composition](docs/application.md),
-[tools](docs/tools.md), [context](docs/context.md), [verification](docs/verification.md),
-[trials](docs/optimization.md), [jobs](docs/orchestration.md) and
-[process streams](docs/process-streams.md).
+correctness test. No model weights change. See [application composition](https://github.com/wispsy/hypnosis/blob/main/docs/application.md),
+[tools](https://github.com/wispsy/hypnosis/blob/main/docs/tools.md), [context](https://github.com/wispsy/hypnosis/blob/main/docs/context.md), [verification](https://github.com/wispsy/hypnosis/blob/main/docs/verification.md),
+[trials](https://github.com/wispsy/hypnosis/blob/main/docs/optimization.md), [jobs](https://github.com/wispsy/hypnosis/blob/main/docs/orchestration.md) and
+[process streams](https://github.com/wispsy/hypnosis/blob/main/docs/process-streams.md).
 
 Verify with `PYTHONPATH=src python -m unittest discover -s tests`. CI builds and
 checks wheel/source installations outside the checkout on Linux, macOS and
