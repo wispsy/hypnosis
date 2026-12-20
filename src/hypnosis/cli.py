@@ -56,20 +56,24 @@ def build_interface(*, output_stream=None):
         return {'status':'completed','corpus':receipt}
 
     @app.command(name='train')
-    def train(corpus: str, destination: str, config: str, parent_artifact: str = '', continue_artifact: str = '', retry: bool = False):
+    def train(corpus: str, destination: str, config: str, parent_artifact: str = '', continue_artifact: str = '',
+              retry: bool = False, warm_start_artifact: str = '', reference_corpus: str = ''):
         """Run or explicitly recover a bounded homegrown training job."""
         from .training import load_job,run_job
         def progress(value): print(json.dumps(value,allow_nan=False),file=sys.stderr,flush=True)
         return run_job(corpus,destination,load_job(config),parent_artifact=parent_artifact or None,
-                       continue_artifact=continue_artifact or None,retry=retry,observer=progress)
+                       continue_artifact=continue_artifact or None,warm_start_artifact=warm_start_artifact or None,
+                       reference_corpus=reference_corpus or None,retry=retry,observer=progress)
 
     @app.command(name='train-terminal')
-    async def train_terminal(corpus: str, destination: str, config: str, parent_artifact: str = '', continue_artifact: str = '', retry: bool = False):
+    async def train_terminal(corpus: str, destination: str, config: str, parent_artifact: str = '', continue_artifact: str = '',
+                             retry: bool = False, warm_start_artifact: str = '', reference_corpus: str = ''):
         """Run the same job with live Carets progress and cooperative cancellation."""
         from .training import load_job
         from .terminal import run_training_terminal
         return await run_training_terminal(corpus,destination,load_job(config),
-            parent_artifact=parent_artifact or None,continue_artifact=continue_artifact or None,retry=retry)
+            parent_artifact=parent_artifact or None,continue_artifact=continue_artifact or None,
+            warm_start_artifact=warm_start_artifact or None,reference_corpus=reference_corpus or None,retry=retry)
 
     @app.command(name='index-checkpoints')
     def index_checkpoints(directory: str, database: str, root: str):

@@ -109,6 +109,7 @@ async def run_terminal(*, text='Hello from Hypnosis.', messages=None, input_stre
 
 
 async def run_training_terminal(corpus,destination,config,*,parent_artifact=None,continue_artifact=None,retry=False,
+                                warm_start_artifact=None,reference_corpus=None,
                                 messages=None,input_stream=None,output_stream=None):
     from .execution import job_progress
     from .runtime import RunLimits
@@ -116,7 +117,8 @@ async def run_training_terminal(corpus,destination,config,*,parent_artifact=None
     result={}
     def job(observer,stop):
         completed=run_job(corpus,destination,config,parent_artifact=parent_artifact,
-                          continue_artifact=continue_artifact,retry=retry,observer=observer,stop=stop)
+                          continue_artifact=continue_artifact,warm_start_artifact=warm_start_artifact,
+                          reference_corpus=reference_corpus,retry=retry,observer=observer,stop=stop)
         result.update(completed)
         return completed
     terminal=await run_terminal(factory=lambda:job_progress(job),run_id=config.run_id,

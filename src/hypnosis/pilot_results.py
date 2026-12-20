@@ -7,7 +7,8 @@ import sys
 from .training import _read
 
 
-def collect_completed_job(directory,corpus,settings,*,parent_artifact=None,continue_artifact=None,timeout=15):
+def collect_completed_job(directory,corpus,settings,*,parent_artifact=None,continue_artifact=None,
+                          warm_start_artifact=None,reference_corpus=None,timeout=15):
     """Recollect only a durably completed workflow, without retry authority.
 
     No optimizer stage may be repeated. The native checkpoint and persisted
@@ -30,6 +31,8 @@ def collect_completed_job(directory,corpus,settings,*,parent_artifact=None,conti
     command=[sys.executable,'-u','-m','hypnosis','train',str(corpus),str(directory),str(settings)]
     if parent_artifact is not None: command+=['--parent-artifact',str(parent_artifact)]
     if continue_artifact is not None: command+=['--continue-artifact',str(continue_artifact)]
+    if warm_start_artifact is not None: command+=['--warm-start-artifact',str(warm_start_artifact)]
+    if reference_corpus is not None: command+=['--reference-corpus',str(reference_corpus)]
     completed=subprocess.run(command,capture_output=True,text=True,timeout=timeout)
     if completed.returncode not in (0,1) or len(completed.stdout.encode())>1024*1024:
         raise ValueError('Completed job recollection failed')
