@@ -59,6 +59,7 @@ class JobConfig:
     evaluation_sequences: int = 16
     checkpoint_interval: int = 100
     profile: str = 'pilot-v1'
+    coding_replay_percent: int | None = None
 
     def __post_init__(self):
         _identifier(self.run_id)
@@ -74,12 +75,19 @@ class JobConfig:
             if type(value) not in (int,float) or not math.isfinite(value) or not 0<value<=maximum:
                 raise ValueError('Invalid finite job setting: '+name)
         if type(self.shuffle) is not bool: raise TypeError('Shuffle must be Boolean')
+        replay=self.coding_replay_percent
+        if replay is not None and (
+            self.profile!='balanced-v2' or self.model_id!='hero-coding'
+            or type(replay) is not int or not 1<=replay<=99
+        ):
+            raise ValueError('Coding replay requires balanced-v2 Hero Coding and a percent from 1 to 99')
 
 
 def job_settings(config):
     """Keep the existing pilot's passive config/identity byte-for-byte compatible."""
     value=asdict(config)
     if config.profile=='pilot-v1': value.pop('profile')
+    if config.coding_replay_percent is None: value.pop('coding_replay_percent')
     return value
 
 
@@ -132,9 +140,11 @@ class _Job:
                 raise ValueError('Warm start must preserve the parent architecture')
             recipe=replace(recipe,parent_model_id=prior_recipe.model_id)
             parent_corpus=self.warm_start.receipt['corpus_sha256']
-            if parent_corpus==self.corpus['sha256']:
-                raise ValueError('Warm start requires a changed approved corpus')
             warm_context=_read(Path(warm_start_artifact).parent/'context.json')
+            replay=config.coding_replay_percent
+            changed_replay=replay is not None and warm_context['order'].get('coding_replay_percent')!=replay
+            if parent_corpus==self.corpus['sha256'] and not changed_replay:
+                raise ValueError('Warm start requires a changed approved corpus or replay policy')
             expected_reference=warm_context.get('reference_corpus_sha256',parent_corpus)
             self.parent_sha256=self.warm_start.receipt['checkpoint']['sha256']
         elif (config.model_id=='hero-coding')!=(parent_artifact is not None):
@@ -157,6 +167,8 @@ class _Job:
                 raise ValueError('The changed training split includes original held-out material')
         elif reference_corpus is not None:
             raise ValueError('Reference corpus requires a warm-start lineage')
+        if config.coding_replay_percent is not None and self.reference_sha256 is None:
+            raise ValueError('Coding replay requires a warm-start lineage with frozen evaluation')
         self.recipe=recipe
         binding_identity={'job':job_settings(config),'recipe':recipe.sha256,
             'parent':self.parent_sha256,'corpus':self.corpus['sha256']}
@@ -185,8 +197,10 @@ class _Job:
         values=[value for value in self.documents if value['split']=='train']
         if self.config.model_id=='hero-coding':
             if self.config.profile=='balanced-v2':
-                from .selection import is_coding
-                values=[value for value in values if is_coding(value)]
+                from .selection import REPLAY_WEIGHTS,is_coding
+                values=[value for value in values if is_coding(value) or (
+                    self.config.coding_replay_percent is not None and value['source_id'] in REPLAY_WEIGHTS
+                )]
             else:
                 values=[value for value in values if value['source_id']=='internal-v1' and
                         value['provenance'].get('family','').startswith('python-')]
@@ -260,10 +274,13 @@ class _Job:
 
     def checkpoint_context(self,selection):
         evaluation_identity={'reference_corpus_sha256':self.reference_sha256} if self.reference_sha256 else {}
+        order={key:getattr(self.config,key) for key in ('block_size','learning_rate','seed','shuffle','max_sequences')}
+        if self.config.coding_replay_percent is not None:
+            order['coding_replay_percent']=self.config.coding_replay_percent
         return {'schema':'hypnosis-checkpoint-context/1','profile':self.config.profile,
             'corpus_sha256':self.corpus['sha256'],'recipe_sha256':self.recipe.sha256,
             'pairs_sha256':selection['pairs_sha256'],'tokenizer_sha256':selection['tokenizer_sha256'],
-            'order':{key:getattr(self.config,key) for key in ('block_size','learning_rate','seed','shuffle','max_sequences')},
+            'order':order,
             'run_id':self.config.run_id,'config_sha256':self.config_sha256,
             'continued_from_sha256':self.continuation_sha256,**evaluation_identity}
 
@@ -272,7 +289,16 @@ class _Job:
         prepared={'config_sha256':self.config_sha256,**selection}
         path=self.directory/'prepared.json'
         if path.exists() and _read(path)!=prepared: raise ValueError('Prepared data identity changed')
-        _write(path,prepared);self.emit('prepared',sequences=selection['sequences'])
+        _write(path,prepared)
+        if self.config.coding_replay_percent is not None:
+            manifest={**prepared,'approved_sources':self.corpus['sources'],'corpus_sha256':self.corpus['sha256'],
+                'evaluation_corpus_sha256':self.reference_sha256,'splits':self.corpus['splits'],
+                'recipe_sha256':self.recipe.sha256,'parent_sha256':self.parent_sha256}
+            manifest_path=self.directory/'curriculum.json'
+            if manifest_path.exists() and _read(manifest_path)!=manifest:
+                raise ValueError('Curriculum manifest changed')
+            _write(manifest_path,manifest)
+        self.emit('prepared',sequences=selection['sequences'])
         return {'config_sha256':self.config_sha256,'pairs_sha256':selection['pairs_sha256']}
 
     def metrics(self,model,tokenizer):
