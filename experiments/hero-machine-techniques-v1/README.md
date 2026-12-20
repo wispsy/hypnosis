@@ -4,7 +4,7 @@ The v1 experiment uses authored examples and the published Machine Techniques
 catalog. Build outside the source tree with the pinned runtime.
 
 ```sh
-python -m pip install 'machine-techniques==0.2.0' 'hidden-moves==0.2.2' 'function-sequence==0.2.0'
+python -m pip install 'machine-techniques==0.2.1' 'hidden-moves==0.2.2' 'function-sequence==0.2.0'
 python experiments/hero-machine-techniques-v1/build.py NEW_DIRECTORY
 ```
 

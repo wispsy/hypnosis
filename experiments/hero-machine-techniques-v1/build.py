@@ -114,7 +114,7 @@ def extra_examples(split):
 
 def build(destination):
     versions = {name: version(name) for name in ("machine-techniques", "hidden-moves", "function-sequence")}
-    if versions != {"machine-techniques": "0.2.0", "hidden-moves": "0.2.2", "function-sequence": "0.2.0"}:
+    if versions != {"machine-techniques": "0.2.1", "hidden-moves": "0.2.2", "function-sequence": "0.2.0"}:
         raise ValueError("Use the pinned fixture generation environment")
     catalog = builtin_catalog()
     outputs = {}
