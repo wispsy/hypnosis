@@ -90,6 +90,31 @@ class Session:
     def on_signal(self, _signum, _frame):
         self.stop_requested = True
 
+    @property
+    def experiment_id(self):
+        return "HERO-QUALIFICATION" if self.qualification else "HERO-SESSION-03"
+
+    def baseline_metrics(self, phase):
+        prior = "hero-continued" if phase == "hero" else "hero-coding"
+        return _read(self.priors / prior / "evaluation.json")
+
+    def qualify(self, identity):
+        if not self.qualification:
+            qualification = _read(self.root / "state" / "qualification" / "session.json")
+            if qualification["status"] != "completed" or qualification["identity"] != identity:
+                raise ValueError("This input and runtime require supervised qualification")
+
+    def phase_source(self, phase, hero=None):
+        return self.priors / "hero-continued" / "artifact.json" if phase == "hero" else hero
+
+    def chunk_lineage(self, phase, source, previous):
+        parent = source if phase == "coding" and previous is None else None
+        continuation = previous or (source if phase == "hero" else None)
+        return parent, continuation
+
+    def step_observed(self, path, event):
+        """Hook for independent inspection after a committed optimizer boundary."""
+
     def preflight(self):
         runtime = _read(self.root / "runtime" / "identity.json")
         corpus, _ = load_corpus(self.corpus)
@@ -113,11 +138,6 @@ class Session:
         """Reconcile an uncertain workflow with its committed native optimizer boundary."""
         workflow = CheckpointStore(path / "workflow.json")
         record = workflow.read()
-        if record is None or record["active_step"] is None:
-            return False
-        stage = record["active_step"]
-        if stage not in {"prepare", "train", "evaluate", "register"}:
-            raise ValueError("Unknown uncertain workflow stage")
         lock = workflow.lock_path
         if lock.exists():
             try:
@@ -128,6 +148,11 @@ class Session:
                 lock.rename(path / f"workflow.stale-{time.time_ns()}")
             else:
                 raise RuntimeError("Uncertain workflow still has a live owner")
+        if record is None or record["active_step"] is None:
+            return False
+        stage = record["active_step"]
+        if stage not in {"prepare", "train", "evaluate", "register"}:
+            raise ValueError("Unknown uncertain workflow stage")
         boundary = path / "latest.tft"
         historical = sorted((path / "checkpoints").glob("step-*/artifact.json"))
         if boundary.exists():
@@ -164,13 +189,13 @@ class Session:
             checkpoint_interval=active["checkpoint_interval"],
         )
         retry = self.resume(path)
-        parent = source if phase == "coding" and previous is None else None
-        continuation = previous or (source if phase == "hero" else None)
+        parent, continuation = self.chunk_lineage(phase, source, previous)
 
         def observe(event):
             if event["kind"] == "step":
                 self.publish(progress=event)
                 print(json.dumps(event), flush=True)
+                self.step_observed(path, event)
                 if self.qualification and phase == "hero" and not self.status.get("qualification_killed"):
                     # Only interrupt after an immutable artifact and native state both reload.
                     history = sorted((path / "checkpoints").glob("step-*/artifact.json"))
@@ -255,10 +280,6 @@ class Session:
     def finalize(self, hero, coding):
         self.publish(phase="evaluation")
         candidates = {"hero": hero, "coding": coding}
-        previous = {
-            "hero": self.priors / "hero-continued",
-            "coding": self.priors / "hero-coding",
-        }
         comparison = {}
         for phase, artifact in candidates.items():
             report_path = artifact.parent / "evaluation.json"
@@ -278,7 +299,7 @@ class Session:
                     )
                     for name, coding in (("general_heldout", False), ("coding_heldout", True))
                 }
-            baseline = _read(previous[phase] / "evaluation.json")
+            baseline = self.baseline_metrics(phase)
             for cohort in ("general_heldout", "coding_heldout"):
                 for split in ("validation", "test"):
                     for field in ("selected_ids", "selected_window_indexes", "tokens"):
@@ -329,20 +350,18 @@ class Session:
             if self.status["identity"] != identity:
                 raise ValueError("Session identity changed")
             if self.status["status"] in TERMINAL:
+                notify(f"READY=1\nSTATUS={self.status['status']} (reopened)")
                 return
             self.status["starts"] += 1
             if self.status["starts"] > 4:
                 self.publish(status="failed", reason="supervised start ceiling reached")
-                return
+                raise RuntimeError("Supervised start ceiling reached")
         else:
-            if not self.qualification:
-                qualification = _read(self.root / "state" / "qualification" / "session.json")
-                if qualification["status"] != "completed" or qualification["identity"] != identity:
-                    raise ValueError("This input and runtime require supervised qualification")
+            self.qualify(identity)
             start = time.time()
             offsets = (160, 280, 330) if self.qualification else (6 * HOUR, 9.5 * HOUR, 10 * HOUR)
             self.status = {
-                "session": "HERO-QUALIFICATION" if self.qualification else "HERO-SESSION-03",
+                "session": self.experiment_id,
                 "identity": identity, "started_utc": utc(start),
                 "hero_cutoff": start + offsets[0], "coding_cutoff": start + offsets[1],
                 "deadline": start + offsets[2], "deadline_utc": utc(start + offsets[2]),
@@ -363,9 +382,9 @@ class Session:
             signal.setitimer(signal.ITIMER_REAL, remaining)
             hero = self.last_boundary("hero")
             if self.status.get("phase") not in {"coding", "evaluation"}:
-                hero = self.run_phase("hero", self.priors / "hero-continued" / "artifact.json", self.status["hero_cutoff"])
+                hero = self.run_phase("hero", self.phase_source("hero"), self.status["hero_cutoff"])
             if not self.stop_requested and hero is not None:
-                coding = self.run_phase("coding", hero, self.status["coding_cutoff"])
+                coding = self.run_phase("coding", self.phase_source("coding", hero), self.status["coding_cutoff"])
                 if not self.stop_requested and coding is not None:
                     self.finalize(hero, coding)
                     return
