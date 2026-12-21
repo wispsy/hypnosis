@@ -81,6 +81,16 @@ def build_interface(*, output_stream=None):
         from .checkpoints import index_run
         return index_run(directory,database,root)
 
+    @app.command(name='observe-experiment')
+    async def observe_experiment(directory: str, terminal: bool = False, host_log: str = '',
+                                 qualification_log: str = ''):
+        """Read durable experiment progress or open the Carets dashboard."""
+        from .observation import read_experiment
+        if terminal:
+            from .observation_terminal import run_dashboard
+            return await run_dashboard(directory, host_log=host_log, qualification_log=qualification_log)
+        return read_experiment(directory, host_log=host_log, qualification_log=qualification_log)
+
     @app.command(name='checkpoints')
     def checkpoints(database: str, root: str, model_id: str = '', profile: str = '', limit: int = 50, cursor: str = ''):
         """List a bounded page of a local Hero checkpoint collection."""
@@ -104,7 +114,7 @@ def main(argv=None):
             return 0
         if result is not None:
             print(json.dumps(result, ensure_ascii=True, allow_nan=False, separators=(',', ':')))
-            if result.get('status') != 'completed':
+            if result.get('status') not in ('completed', 'observed'):
                 raise SystemExit(1)
         return 0
     except Exception as error:
