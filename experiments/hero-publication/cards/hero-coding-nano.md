@@ -26,6 +26,9 @@ prompt and generation combined.
 
 The model specializes the Hero foundation checkpoint with SHA-256 `9ca5c6cf4e2226562d571a6bc5096f95233d35eebfb7898a5aa167a7d52c42c6`. Session 05 retained the Session 04 step 18,314 checkpoint because it had the lowest measured coding validation loss. Later continuation showed higher coding and general validation loss.
 
+The [Session 06 control](https://github.com/wispsy/hypnosis/issues/86) reproduced
+this candidate's fixed evaluation and retained it under the recorded validation rule.
+
 ## Data and evaluation
 
 The balanced-v2 selection used approved, fixed snapshots. General-language

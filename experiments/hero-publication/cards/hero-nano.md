@@ -26,6 +26,9 @@ prompt and generation combined.
 
 The trajectory continued the general-language model with native Adam state. Session 05 selected the step 53,540 checkpoint by general validation loss.
 
+The [Session 06 control](https://github.com/wispsy/hypnosis/issues/86) reproduced
+this candidate's fixed evaluation and retained it under the recorded validation rule.
+
 ## Data and evaluation
 
 The balanced-v2 selection used approved, fixed snapshots. General-language

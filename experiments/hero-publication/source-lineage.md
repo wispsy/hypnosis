@@ -22,11 +22,20 @@ The frozen manifest retains per-file hashes, source spans, source terms and
 declared references. The tutorial and reference buckets contain 55 and 512
 retained chunks, respectively. All 512 reference chunks carry a Python
 documentation reference. Tutorial references include Python documentation,
-Python.org, PEP 8 and Real Python. A citation records provenance, and each
-incorporated passage or example needs a separate rights disposition. PEP 8
+Python.org, PEP 8 and Real Python. The frozen Python documentation archive
+matched its full digest and contains the PSF v2 and Zero-Clause BSD notices.
+Comparison against the cited archive pages found an exact normalized span of
+at least 16 consecutive words in 47 vault reference chunks (42 train,
+three validation and two test). Treat the overlapping passages as
+documentation-derived for notice review. A citation by itself records
+provenance. Other incorporated passages or examples still need a separate
+rights disposition. PEP 8
 declares its text public domain. Real Python's site terms supply no general
 redistribution grant for incorporated prose. Retain the reference and resolve
-whether the referenced training chunk incorporates that work.
+whether the referenced training chunk incorporates that work. The inspected
+[MIT-licensed companion code](https://github.com/realpython/materials/tree/2d143860665bb99a63c9d57313ad5bc753867b72/primer-on-python-decorators)
+yielded zero exact normalized 12-word matches in the cited chunk. Article
+prose requires its own review.
 [PEP 8 copyright](https://peps.python.org/pep-0008/#copyright) ·
 [Real Python terms](https://realpython.com/terms/)
 
@@ -77,7 +86,7 @@ File-level provenance and original notices belong with the local manifest.
 | `wiktionary` | The English Wiktionary/Wiktextract snapshot supplies lemma, part-of-speech and gloss text in general train, validation and test. | Match the frozen extraction to its dump and terms. Retain Wiktionary contributor attribution and Wiktextract extraction credit. Review applicable share-alike and imported-content notices before approving the artifacts. [Wiktextract data](https://kaikki.org/dictionary/rawdata.html) |
 | `ud-train`, `ud-dev`, `ud-test` | All 1,492 retained sentences match the three split files at [UD EWT revision `491be06`](https://github.com/UniversalDependencies/UD_English-EWT/tree/491be069d36e378f67c29f183699eea88308ea42). The selected train rows are weblog text. Each fixed general held-out split uses three weblog windows from its corresponding release file. | The treebank's CC BY-SA 4.0 grant covers annotations and database rights. The underlying text has distinct owners and terms. Establish use and redistribution of the resulting artifacts and evaluation for the exact retained text. Credit the UD project, Stanford annotations and applicable underlying authors and notices. [Pinned UD EWT terms](https://github.com/UniversalDependencies/UD_English-EWT/tree/491be069d36e378f67c29f183699eea88308ea42#licensecopyright) · [LDC Web Treebank](https://catalog.ldc.upenn.edu/LDC2012T13) |
 | `python314-docs` | The Python 3.14 text archive, SHA-256 `d1fc33865abdc2141478afb004c0fd305e279e03b0133700a64dce794a7bf52a`, contributes coding train, validation and test. | PSF License v2 permits use and analysis and establishes terms for derivatives. Code examples are also available under Zero-Clause BSD. Match the frozen archive notice and preserve required copyrights, terms and changes for incorporated documentation. [Python documentation license](https://docs.python.org/3.14/license.html) |
-| `psf-wiki-python` | The Python community wiki frozen tree `8635c8d45204c22e7af0d2f9b16130a928620773a511571025c51778e2ad7dfb` contributes coding train, validation and test. All 79 selected files match [Python Wiki revision `ba28b27`](https://github.com/psf/wiki/tree/ba28b27a4a97533c042e77e652002841ceda6456). Sixty-five pages retain an explicit legacy notice. Preparation flagged all 239 chunks as migrated. | The clone's MIT/Apache-2.0 terms preserve the original terms of migrated content. Obtain page-level rights and attribution for retained train, tokenizer and evaluation inputs. [Pinned Python Wiki license](https://github.com/psf/wiki/tree/ba28b27a4a97533c042e77e652002841ceda6456#license) |
+| `psf-wiki-python` | The Python community wiki frozen tree `8635c8d45204c22e7af0d2f9b16130a928620773a511571025c51778e2ad7dfb` contributes coding train, validation and test. The original clone at [Python Wiki revision `9b86e13`](https://github.com/psf/wiki/tree/9b86e1393e8a36897f9a7fc46a3a5610508e92a7) matches all 79 selected file hashes. Sixty-five pages retain an explicit legacy notice. Preparation flagged all 239 chunks as migrated. | The clone's MIT/Apache-2.0 terms preserve the original terms of migrated content. Obtain page-level rights and attribution for retained train, tokenizer and evaluation inputs. [Pinned Python Wiki license](https://github.com/psf/wiki/tree/9b86e1393e8a36897f9a7fc46a3a5610508e92a7#license) |
 
 Both candidates use the same held-out windows. Each cohort contains 16 windows.
 General validation/test score 432/354 target tokens. Coding validation/test
@@ -95,9 +104,12 @@ community wiki and documentation training data and in held-out English Web
 Treebank records. The six matched EWT evaluation windows came from weblogs.
 The matching frozen tokenizer has 837 entries and 64 merges. The inspected
 Session 02 native containers held the expected manifest, lineage identifiers,
-tokenizer and numeric tensor members. These checks establish the input and
-serialization boundaries. Review findings for exact release bytes and finite
-generation probes still belong in the per-model eligibility receipt.
+tokenizer and numeric tensor members. Session 06 used the strict native
+loader to verify the selected checkpoint bytes, declared tensor members,
+lineage metadata and matching tokenizer, and reproduced the eight-token
+inference probes. These checks establish the serialization boundary.
+The final release receipt still needs a private-content review of the
+staged public files and targeted output probes.
 
 The outstanding gates are the third-party rights and notices above, exact
 candidate inspection for private content and credentials, and a license
