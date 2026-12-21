@@ -7,6 +7,8 @@ start, cutoffs, and deadline before the first training job. Every continuation
 reopens the same deadline. Project 28 tracks the
 [Ubuntu training host](https://github.com/wispsy/wispsy/issues/62) and
 [experiment](https://github.com/wispsy/hypnosis/issues/67).
+The [verified final results](results-2026-12-17.md) record both candidates and
+their matched held-out comparisons.
 
 The approved balanced-v2 corpus and both prior baselines remain local. Hero
 continues its native weights, Adam state, training corpus, tokenizer and sample
