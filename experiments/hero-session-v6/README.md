@@ -3,6 +3,8 @@
 [HERO-SESSION-06](https://github.com/wispsy/hypnosis/issues/86) owns the
 live experiment receipt. The frozen balanced-v2 control runs while the
 next coding curriculum is qualified.
+The [completed run and validation selection](results-2026-12-21.md)
+retain the existing Hero and Coding candidates.
 
 From the independent Session 05 audit, prepare a private selection file
 with `session_sha256`, `curves_sha256` and `selected`. The entries under
