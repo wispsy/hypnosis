@@ -96,6 +96,64 @@ reproducibility requires access to the same authorized source revisions and
 a documented way to reconstruct the same windows. Source rows, individual
 IDs and window indexes are private experiment evidence.
 
+## Follow-up rights evidence
+
+The attribution text for both candidates is in
+[draft attribution notices](attribution-notices.md). It records sources,
+terms and preparation changes without exposing corpus rows or evaluation
+windows.
+
+**English Web Treebank.** The 505 retained training sentences come from 11
+weblog documents. The pinned UD license applies to annotations and database
+rights. The LDC catalog points to its non-member agreement, which limits
+use of the databases it covers to noncommercial education, research and
+development and allows limited excerpts in reporting. Those terms supply
+no affirmative evidence for the proposed public artifact release from the
+public UD checkout. Establish which source terms apply to the 11 documents
+and the fixed weblog evaluation windows. Written confirmation needs to
+identify the competent rights holders and cover both resulting artifacts,
+the aggregate evaluation and any required notices.
+[LDC catalog](https://catalog.ldc.upenn.edu/LDC2012T13) ·
+[LDC non-member agreement](https://catalog.ldc.upenn.edu/license/ldc-non-members-agreement.pdf) ·
+[Pinned UD terms](https://github.com/UniversalDependencies/UD_English-EWT/tree/491be069d36e378f67c29f183699eea88308ea42#licensecopyright)
+
+**Python Wiki.** The selected pages with explicit MoinMoin legacy notices
+supply 170 training chunks and all 54 retained community-wiki validation and
+test chunks. The 14 unmarked pages account for the other 15 training chunks.
+The historical contributor terms for the migrated text still need confirmation.
+The PSF's general website and GitHub statements describe grants from
+contributors, while the pinned repository specifically preserves original
+terms for migrated material. The reviewed snapshot provides no blanket
+grant for that legacy material.
+[PSF website terms](https://www.python.org/about/legal/) ·
+[PSF GitHub terms](https://www.python.org/psf/github/) ·
+[Pinned Python Wiki terms](https://github.com/psf/wiki/tree/9b86e1393e8a36897f9a7fc46a3a5610508e92a7#license)
+
+**Wiktionary and Simple English Wikipedia.** The raw Kaikki archive at the
+published URL matches the frozen byte length and SHA-256 of the concatenated
+first and last 64 KiB. Its gzip timestamp agrees with the 30 October 2026
+extraction from the 1 October 2026 English Wiktionary dump. The extracted
+records omit individual revision IDs. Simple English Wikipedia retains all
+497 selected revision IDs. The source attribution and change notices are
+documented. A release decision still needs to address any covered source
+material or adaptation embedded in the exact artifacts, including
+imported-content exceptions. CC BY-SA permits training on covered material
+subject to the license, with attribution and share-alike obligations
+triggered by public sharing of covered material or adaptations.
+[Kaikki extraction metadata](https://kaikki.org/dictionary/) ·
+[Wiktionary copyright](https://en.wiktionary.org/wiki/Wiktionary:Copyrights) ·
+[Creative Commons training guidance](https://creativecommons.org/using-cc-licensed-works-for-ai-training-2/)
+
+**TinyStories and the embedded tokenizer.** The shared tokenizer binds to the
+recorded BPE digest. It has 837 entries and 64 merges, and inspection found
+no vocabulary pieces containing multiple words. The checkpoints use native
+tensor and tokenizer serialization. The numeric state, vocabulary inspection
+and bounded output probes support an assessment under the CDLA Results terms.
+TinyStories source portions beyond the de minimis data threshold would
+require compliance with the data-sharing terms. The two public artifact
+licenses remain gated by the rest of their lineage.
+[CDLA-Sharing-1.0, sections 1.11 and 3.5](https://cdla.dev/sharing-1-0/)
+
 ## Private material and publication decision
 
 A preliminary inspection of the frozen corpus found no matches for the tested
