@@ -301,3 +301,22 @@ in func_seq and document/table semantics in their owning libraries.
 The canonical workflow dependency is function-sequence 0.2.0; imports use function_sequence. The migration preserves workflow/source/config identity, completed-stage non-replay, explicit uncertain-effect recovery and the separation of numerical model checkpoints. The temporary development constraint selects an immutable upstream revision until index publication is verified. Hidden Moves composition adoption and installed 0.2.0 publication follow in HYP-FS-02/HYP-FS-03. No long training run is part of migration qualification.
 
 Hypnosis tool authority remains an explicitly selected catalog. `max_calls` counts top-level tool requests; `max_composition_steps` and `max_composition_depth` bound descendants in each request while also charging enclosing execution limits. Receipts report structural operation-step counts. Synchronous owned workers inherit the execution context, and cancellation/deadline handling still settles owned work before returning. Composite budget exhaustion is a limited outcome with uncertain effects, requiring an explicit later repetition decision.
+
+## HERO Nano research continuity
+
+The [Session 05 closeout](experiments/hero-session-v5/results-2026-12-19.md)
+joins the frozen balanced-v2 recipe and data identity to the verified
+selection, rejected curve points and earlier research. The
+[Session 06 control](experiments/hero-session-v6/README.md) records the
+phase cutoffs, starting boundaries, acceptance checks and the
+separate change-curriculum experiment. Both use the same Nano
+architecture and published native loading API.
+
+[Project 28](https://github.com/orgs/wispsy/projects/28) tracks the
+[replay warm start](https://github.com/wispsy/hypnosis/issues/76),
+[bounded evaluation](https://github.com/wispsy/hypnosis/issues/75) and
+[scaling benchmark](https://github.com/wispsy/hypnosis/issues/77).
+[Native publication](https://github.com/wispsy/hypnosis/pull/89) defines
+the artifact verification and rights evidence that must accompany a Hub
+revision. Qualify the Nano release before judging whether the model
+family needs a larger recipe.
