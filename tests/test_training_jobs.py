@@ -86,6 +86,75 @@ class TrainingJobTests(unittest.TestCase):
             self.assertIn('coding_heldout',result['evaluation'])
             self.assertIn('general_heldout',result['evaluation'])
 
+    def test_warm_start_freezes_vocabulary_and_weights_and_preserves_reference_splits(self):
+        from hypnosis.data import DataLimits, Source, prepare_corpus
+        from hypnosis.data.corpus import group_split
+        from hypnosis.data.sources import bind_source
+        from hypnosis.training import JobConfig,run_job
+        from thoughtform.artifacts import load_artifact
+
+        with TemporaryDirectory() as directory:
+            root=Path(directory);corpus,recipe=self.fixture(root)
+            config=JobConfig('warm-parent',profile='balanced-v2',max_steps=2,max_sequences=20,
+                             block_size=4,evaluation_sequences=1,checkpoint_interval=1)
+            before=run_job(corpus,root/'parent',config,recipe=recipe)
+            parent_path=root/'parent/artifact.json'
+            original=(root/'parent/model.tft').read_bytes()
+            parent=load_artifact(parent_path)
+            vault=root/'python3_vault';(vault/'tutorials').mkdir(parents=True)
+            limits=DataLimits(documents_per_source=80,max_documents=160)
+            names=[f'topic-{index}' for index in range(20)
+                   if group_split(f'python-vault-tutorials:tutorials/topic-{index}',limits.seed)=='train']
+            (vault/f'tutorials/{names[0]}.md').write_text('# Lesson\n\nA function returns a value.\n')
+            (vault/f'tutorials/{names[1]}.md').write_text('# Lesson\n\nNew symbol 🧪.\n',encoding='utf-8')
+            selected=Source('python-vault-tutorials',str(vault))
+            selected=replace(selected,fingerprint=bind_source(selected)['fingerprint'])
+            changed=root/'changed'
+            prepare_corpus([Source('internal-v1','recipe'),selected],changed,limits=limits)
+            warm=replace(config,run_id='warm-child',max_steps=0)
+            with self.assertRaisesRegex(ValueError,'changed approved corpus'):
+                run_job(corpus,root/'same',warm,recipe=recipe,warm_start_artifact=parent_path,reference_corpus=corpus)
+            with self.assertRaisesRegex(ValueError,'held-out samples'):
+                run_job(changed,root/'missing',warm,recipe=recipe,warm_start_artifact=parent_path)
+            result=run_job(changed,root/'warm',warm,recipe=recipe,warm_start_artifact=parent_path,reference_corpus=corpus)
+            current=load_artifact(root/'warm/artifact.json')
+            self.assertEqual(current.tokenizer.to_dict(),parent.tokenizer.to_dict())
+            self.assertEqual(current.state.step,0)
+            self.assertTrue(any(tensor.m is not None for tensor in parent.model.weights.values()))
+            self.assertEqual({name:tuple(tensor.data) for name,tensor in current.model.weights.items()},
+                             {name:tuple(tensor.data) for name,tensor in parent.model.weights.items()})
+            self.assertTrue(all(tensor.m is None for tensor in current.model.weights.values()))
+            self.assertEqual(result['warm_started_from_sha256'],before['training']['checkpoint_sha256'])
+            self.assertEqual(result['reference_corpus_sha256'],before['corpus_sha256'])
+            self.assertEqual(result['evaluation']['heldout'],before['evaluation']['heldout'])
+            self.assertGreater(result['training']['selection']['documents_unknown'],0)
+            self.assertEqual((root/'parent/model.tft').read_bytes(),original)
+            continued=run_job(changed,root/'continued',replace(warm,run_id='continued-warm',max_steps=1),
+                              recipe=recipe,continue_artifact=root/'warm/artifact.json',reference_corpus=corpus)
+            self.assertEqual(continued['training']['step'],1)
+            self.assertEqual(continued['reference_corpus_sha256'],before['corpus_sha256'])
+
+            coding=replace(recipe,model_id='hero-coding',role='coding',parent_model_id='hero')
+            coding_job=replace(config,model_id='hero-coding',run_id='coding-parent')
+            run_job(corpus,root/'coding-parent',coding_job,recipe=coding,parent_artifact=parent_path)
+            for origin, source in (('hero',parent_path),('hero-coding',root/'coding-parent/artifact.json')):
+                with self.subTest(parent=origin):
+                    previous=load_artifact(source)
+                    destination=root/('warm-from-'+origin)
+                    transition=replace(coding_job,run_id=destination.name,max_steps=0)
+                    run_job(changed,destination,transition,recipe=coding,
+                            warm_start_artifact=source,reference_corpus=corpus)
+                    candidate=load_artifact(destination/'artifact.json')
+                    self.assertEqual(candidate.recipe.parent_model_id,origin)
+                    self.assertEqual(candidate.receipt['parent_sha256'],previous.receipt['checkpoint']['sha256'])
+                    self.assertEqual(candidate.tokenizer.to_dict(),previous.tokenizer.to_dict())
+                    self.assertEqual(candidate.state.step,0)
+                    self.assertTrue(all(tensor.m is None for tensor in candidate.model.weights.values()))
+                    resumed=run_job(changed,root/('resume-from-'+origin),
+                        replace(transition,run_id='resume-from-'+origin,max_steps=1),recipe=coding,
+                        continue_artifact=destination/'artifact.json',reference_corpus=corpus)
+                    self.assertEqual(resumed['training']['step'],1)
+
     def test_real_training_progress_through_carets(self):
         from carets import KeyMsg
         from carets.testing import TestProgram
