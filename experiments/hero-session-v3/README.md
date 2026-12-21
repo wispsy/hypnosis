@@ -24,7 +24,8 @@ the frozen corpus and prior artifacts, service-owned job state and typed
 Backpack checkpoint indexes, and same-host backup staging. Systemd keeps
 diagnostics and progress in the journal. The training identity has no
 interactive shell, home access, network interfaces, or runner credentials.
-The training slice has CPU weight 10 and a 125% CPU ceiling, I/O weight 10,
+The top-level `wispsytraining.slice` has CPU weight 10 and a 125% CPU ceiling,
+I/O weight 10,
 a 1 GiB memory high threshold, a 2 GiB memory limit, and a 128 MiB swap limit.
 Jobs also check available disk, host memory, CPU package temperature, and
 memory and I/O pressure at numerical step boundaries. Systemd retries
@@ -71,7 +72,8 @@ Check competing workloads, cgroup limits, and host resource pressure.
 ```sh
 systemctl is-active wispsy-ubuntu-pilot.service libvirtd.service
 virsh -c qemu:///system domstate win2k25
-systemctl show wispsy-training.slice -p CPUUsageNSec -p MemoryCurrent -p MemoryHigh -p MemoryMax
+slice=$(systemctl show wispsy-hero@session-03.service -p Slice --value)
+systemctl show "$slice" -p CPUUsageNSec -p MemoryCurrent -p MemoryHigh -p MemoryMax
 cat /proc/pressure/{cpu,memory,io}
 vmstat 1 5
 ```
@@ -82,3 +84,11 @@ Keep the service stopped, confirm the recorded lock owner is gone, inspect
 the retained workflow and native checkpoint, and archive the stale lock before
 starting the service again. The session identity and deadline stay in the
 existing session receipt.
+
+The first deployment used `wispsy-training.slice`, which systemd places under
+`wispsy.slice`. While a session remains active there and the parent contains
+only the training slice, apply the parent weights live:
+
+```sh
+sudo systemctl set-property wispsy.slice CPUWeight=10 IOWeight=10
+```
