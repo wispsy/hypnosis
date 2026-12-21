@@ -56,26 +56,48 @@ def build_interface(*, output_stream=None):
         return {'status':'completed','corpus':receipt}
 
     @app.command(name='train')
-    def train(corpus: str, destination: str, config: str, parent_artifact: str = '', continue_artifact: str = '', retry: bool = False):
+    def train(corpus: str, destination: str, config: str, parent_artifact: str = '', continue_artifact: str = '',
+              retry: bool = False, warm_start_artifact: str = '', reference_corpus: str = ''):
         """Run or explicitly recover a bounded homegrown training job."""
         from .training import load_job,run_job
         def progress(value): print(json.dumps(value,allow_nan=False),file=sys.stderr,flush=True)
         return run_job(corpus,destination,load_job(config),parent_artifact=parent_artifact or None,
-                       continue_artifact=continue_artifact or None,retry=retry,observer=progress)
+                       continue_artifact=continue_artifact or None,warm_start_artifact=warm_start_artifact or None,
+                       reference_corpus=reference_corpus or None,retry=retry,observer=progress)
 
     @app.command(name='train-terminal')
-    async def train_terminal(corpus: str, destination: str, config: str, parent_artifact: str = '', continue_artifact: str = '', retry: bool = False):
+    async def train_terminal(corpus: str, destination: str, config: str, parent_artifact: str = '', continue_artifact: str = '',
+                             retry: bool = False, warm_start_artifact: str = '', reference_corpus: str = ''):
         """Run the same job with live Carets progress and cooperative cancellation."""
         from .training import load_job
         from .terminal import run_training_terminal
         return await run_training_terminal(corpus,destination,load_job(config),
-            parent_artifact=parent_artifact or None,continue_artifact=continue_artifact or None,retry=retry)
+            parent_artifact=parent_artifact or None,continue_artifact=continue_artifact or None,
+            warm_start_artifact=warm_start_artifact or None,reference_corpus=reference_corpus or None,retry=retry)
 
     @app.command(name='index-checkpoints')
     def index_checkpoints(directory: str, database: str, root: str):
         """Index a run's complete checkpoint sidecars into a local collection."""
         from .checkpoints import index_run
         return index_run(directory,database,root)
+
+    @app.command(name='observe-experiment')
+    async def observe_experiment(directory: str, terminal: bool = False, host_log: str = '',
+                                 qualification_log: str = ''):
+        """Read durable experiment progress or open the Carets dashboard."""
+        from .observation import read_experiment
+        if terminal:
+            from .observation_terminal import run_dashboard
+            return await run_dashboard(directory, host_log=host_log, qualification_log=qualification_log)
+        return read_experiment(directory, host_log=host_log, qualification_log=qualification_log)
+
+    @app.command(name='evaluate-hero')
+    def evaluate_hero(artifact: str, cohort: str = "development", sealed_path: str = "",
+                      sealed_sha256: str = ""):
+        """Score one local Hero checkpoint against the authored evaluation suite."""
+        from .hero_evaluation import evaluate_artifact
+        return evaluate_artifact(artifact, cohort=cohort, sealed_path=sealed_path or None,
+                                 sealed_sha256=sealed_sha256 or None)
 
     @app.command(name='checkpoints')
     def checkpoints(database: str, root: str, model_id: str = '', profile: str = '', limit: int = 50, cursor: str = ''):
@@ -100,7 +122,7 @@ def main(argv=None):
             return 0
         if result is not None:
             print(json.dumps(result, ensure_ascii=True, allow_nan=False, separators=(',', ':')))
-            if result.get('status') != 'completed':
+            if result.get('status') not in ('completed', 'observed'):
                 raise SystemExit(1)
         return 0
     except Exception as error:

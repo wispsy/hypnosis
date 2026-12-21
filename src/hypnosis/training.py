@@ -1,5 +1,5 @@
 """Bounded homegrown jobs: library computation, application policy and receipts."""
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 import hashlib
 import json
 import math
@@ -59,6 +59,7 @@ class JobConfig:
     evaluation_sequences: int = 16
     checkpoint_interval: int = 100
     profile: str = 'pilot-v1'
+    coding_replay_percent: int | None = None
 
     def __post_init__(self):
         _identifier(self.run_id)
@@ -74,12 +75,19 @@ class JobConfig:
             if type(value) not in (int,float) or not math.isfinite(value) or not 0<value<=maximum:
                 raise ValueError('Invalid finite job setting: '+name)
         if type(self.shuffle) is not bool: raise TypeError('Shuffle must be Boolean')
+        replay=self.coding_replay_percent
+        if replay is not None and (
+            self.profile!='balanced-v2' or self.model_id!='hero-coding'
+            or type(replay) is not int or not 1<=replay<=99
+        ):
+            raise ValueError('Coding replay requires balanced-v2 Hero Coding and a percent from 1 to 99')
 
 
 def job_settings(config):
     """Keep the existing pilot's passive config/identity byte-for-byte compatible."""
     value=asdict(config)
     if config.profile=='pilot-v1': value.pop('profile')
+    if config.coding_replay_percent is None: value.pop('coding_replay_percent')
     return value
 
 
@@ -95,37 +103,86 @@ class TrainingPaused(RuntimeError):
 
 
 class _Job:
-    def __init__(self,corpus,directory,config,recipe,parent_artifact,observer,stop,continue_artifact=None):
+    def __init__(self,corpus,directory,config,recipe,parent_artifact,observer,stop,continue_artifact=None,
+                 warm_start_artifact=None,reference_corpus=None):
         from thoughtform.artifacts import load_artifact
         self.corpus,self.documents=load_corpus(corpus)
-        self.directory=Path(directory);self.config=config;self.recipe=recipe
+        self.directory=Path(directory);self.config=config
         self.parent_artifact=parent_artifact;self.observer=observer;self.stop=stop
         self.continue_artifact=continue_artifact;self.continuation=None;self.continuation_sha256=None
+        self.warm_start=None;self.reference_sha256=None;self.evaluation_documents=self.documents
         self.started=time.monotonic();self.parent_sha256=None;self.history_limited=False
+        if sum(path is not None for path in (continue_artifact,parent_artifact,warm_start_artifact))>1:
+            raise ValueError('Select exactly one starting artifact operation')
+        expected_reference=None
         if continue_artifact is not None:
-            if config.profile!='balanced-v2' or parent_artifact is not None:
+            if config.profile!='balanced-v2':
                 raise ValueError('Continuation requires balanced-v2 and a distinct explicit continuation artifact')
             self.continuation=load_artifact(continue_artifact)
+            self.continuation_context=_read(Path(continue_artifact).parent/'context.json')
+            expected_reference=self.continuation_context.get('reference_corpus_sha256')
+            if expected_reference is not None:
+                recipe=replace(recipe,parent_model_id=self.continuation.recipe.parent_model_id)
             if self.continuation.recipe.sha256!=recipe.sha256 or self.continuation.receipt['corpus_sha256']!=self.corpus['sha256']:
-                raise ValueError('Continuation must preserve selected corpus and model recipe')
+                raise ValueError('Continuation recipe or corpus differs')
             self.continuation_sha256=self.continuation.receipt['checkpoint']['sha256']
             self.parent_sha256=self.continuation.receipt['parent_sha256']
-            self.continuation_context=_read(Path(continue_artifact).parent/'context.json')
+        elif warm_start_artifact is not None:
+            if config.profile!='balanced-v2':
+                raise ValueError('Warm start requires balanced-v2')
+            self.warm_start=load_artifact(warm_start_artifact)
+            prior_recipe=self.warm_start.recipe
+            allowed_parents={'hero',config.model_id}
+            if prior_recipe.model_id not in allowed_parents:
+                raise ValueError('Warm start selects an unrelated model')
+            vocabulary_size=len(self.warm_start.tokenizer.vocab)
+            if prior_recipe.configuration(vocabulary_size)!=recipe.configuration(vocabulary_size):
+                raise ValueError('Warm start must preserve the parent architecture')
+            recipe=replace(recipe,parent_model_id=prior_recipe.model_id)
+            parent_corpus=self.warm_start.receipt['corpus_sha256']
+            warm_context=_read(Path(warm_start_artifact).parent/'context.json')
+            replay=config.coding_replay_percent
+            changed_replay=replay is not None and warm_context['order'].get('coding_replay_percent')!=replay
+            if parent_corpus==self.corpus['sha256'] and not changed_replay:
+                raise ValueError('Warm start requires a changed approved corpus or replay policy')
+            expected_reference=warm_context.get('reference_corpus_sha256',parent_corpus)
+            self.parent_sha256=self.warm_start.receipt['checkpoint']['sha256']
         elif (config.model_id=='hero-coding')!=(parent_artifact is not None):
             raise ValueError('Hero Coding requires an explicitly selected Hero parent artifact')
         if parent_artifact is not None:
             parent=load_artifact(parent_artifact)
             if parent.recipe.model_id!=recipe.parent_model_id: raise ValueError('Parent identity differs from the recipe')
             self.parent_sha256=parent.receipt['checkpoint']['sha256']
+        if expected_reference is not None:
+            if reference_corpus is None:
+                raise ValueError('Supply the frozen reference corpus for the original held-out samples')
+            reference,documents=load_corpus(reference_corpus)
+            if reference['sha256']!=expected_reference:
+                raise ValueError('Reference corpus differs from the retained evaluation identity')
+            self.reference_sha256=expected_reference
+            self.evaluation_documents=[doc for doc in documents if doc['split'] in ('validation','test')]
+            heldout={doc['content_sha256'] for doc in self.evaluation_documents}
+            groups={doc['group'] for doc in self.evaluation_documents}
+            if any(doc['content_sha256'] in heldout or doc['group'] in groups for doc in self.training_documents()):
+                raise ValueError('The changed training split includes original held-out material')
+        elif reference_corpus is not None:
+            raise ValueError('Reference corpus requires a warm-start lineage')
+        if config.coding_replay_percent is not None and self.reference_sha256 is None:
+            raise ValueError('Coding replay requires a warm-start lineage with frozen evaluation')
+        self.recipe=recipe
         binding_identity={'job':job_settings(config),'recipe':recipe.sha256,
             'parent':self.parent_sha256,'corpus':self.corpus['sha256']}
+        adaptation={}
+        if self.reference_sha256 is not None: adaptation['reference_corpus_sha256']=self.reference_sha256
+        if self.warm_start is not None: adaptation['warm_started_from_sha256']=self.parent_sha256
+        binding_identity.update(adaptation)
         if self.continuation_sha256 is not None: binding_identity['continuation']=self.continuation_sha256
         self.config_sha256=_identity(binding_identity)
         self.identity=WorkflowIdentity(self.corpus['sha256'],recipe.sha256,self.config_sha256,
                                       _identity(self.corpus['sources']),
                                       profile='homegrown-v1' if config.profile=='pilot-v1' else 'homegrown-v2')
         self.binding={'schema':'hypnosis-job/1','identity':asdict(self.identity),'config':job_settings(config),
-                      'recipe':asdict(recipe),'parent_sha256':self.parent_sha256}
+                      'recipe':asdict(recipe),'parent_sha256':self.parent_sha256,**adaptation}
         if self.continuation_sha256 is not None: self.binding['continuation_sha256']=self.continuation_sha256
         if self.directory.exists():
             if _read(self.directory/'job.json')!=self.binding: raise ValueError('Destination belongs to a different job')
@@ -140,8 +197,10 @@ class _Job:
         values=[value for value in self.documents if value['split']=='train']
         if self.config.model_id=='hero-coding':
             if self.config.profile=='balanced-v2':
-                from .selection import is_coding
-                values=[value for value in values if is_coding(value)]
+                from .selection import REPLAY_WEIGHTS,is_coding
+                values=[value for value in values if is_coding(value) or (
+                    self.config.coding_replay_percent is not None and value['source_id'] in REPLAY_WEIGHTS
+                )]
             else:
                 values=[value for value in values if value['source_id']=='internal-v1' and
                         value['provenance'].get('family','').startswith('python-')]
@@ -161,6 +220,7 @@ class _Job:
             from .selection import prepare_selection
             parent_tokenizer=None
             if self.continuation is not None: parent_tokenizer=self.continuation.tokenizer
+            elif self.warm_start is not None: parent_tokenizer=self.warm_start.tokenizer
             elif self.parent_artifact is not None:
                 parent=load_artifact(self.parent_artifact)
                 if parent.receipt['checkpoint']['sha256']!=self.parent_sha256: raise ValueError('Selected parent changed')
@@ -213,35 +273,48 @@ class _Job:
             'sequences':len(pairs),'tokenizer_sha256':_identity(tokenizer.to_dict())}
 
     def checkpoint_context(self,selection):
+        evaluation_identity={'reference_corpus_sha256':self.reference_sha256} if self.reference_sha256 else {}
+        order={key:getattr(self.config,key) for key in ('block_size','learning_rate','seed','shuffle','max_sequences')}
+        if self.config.coding_replay_percent is not None:
+            order['coding_replay_percent']=self.config.coding_replay_percent
         return {'schema':'hypnosis-checkpoint-context/1','profile':self.config.profile,
             'corpus_sha256':self.corpus['sha256'],'recipe_sha256':self.recipe.sha256,
             'pairs_sha256':selection['pairs_sha256'],'tokenizer_sha256':selection['tokenizer_sha256'],
-            'order':{key:getattr(self.config,key) for key in ('block_size','learning_rate','seed','shuffle','max_sequences')},
+            'order':order,
             'run_id':self.config.run_id,'config_sha256':self.config_sha256,
-            'continued_from_sha256':self.continuation_sha256}
+            'continued_from_sha256':self.continuation_sha256,**evaluation_identity}
 
     def prepare(self):
         _tokenizer,_pairs,_numerical,selection=self.setup()
         prepared={'config_sha256':self.config_sha256,**selection}
         path=self.directory/'prepared.json'
         if path.exists() and _read(path)!=prepared: raise ValueError('Prepared data identity changed')
-        _write(path,prepared);self.emit('prepared',sequences=selection['sequences'])
+        _write(path,prepared)
+        if self.config.coding_replay_percent is not None:
+            manifest={**prepared,'approved_sources':self.corpus['sources'],'corpus_sha256':self.corpus['sha256'],
+                'evaluation_corpus_sha256':self.reference_sha256,'splits':self.corpus['splits'],
+                'recipe_sha256':self.recipe.sha256,'parent_sha256':self.parent_sha256}
+            manifest_path=self.directory/'curriculum.json'
+            if manifest_path.exists() and _read(manifest_path)!=manifest:
+                raise ValueError('Curriculum manifest changed')
+            _write(manifest_path,manifest)
+        self.emit('prepared',sequences=selection['sequences'])
         return {'config_sha256':self.config_sha256,'pairs_sha256':selection['pairs_sha256']}
 
     def metrics(self,model,tokenizer):
-        measured=thoughtformula_metrics(model,tokenizer,self.documents,block_size=self.config.block_size,
+        measured=thoughtformula_metrics(model,tokenizer,self.evaluation_documents,block_size=self.config.block_size,
                                        max_sequences=self.config.evaluation_sequences)
         if self.config.profile=='balanced-v2':
             from .selection import is_coding
-            for name,selected in (('coding_heldout',[d for d in self.documents if is_coding(d)]),
-                                  ('general_heldout',[d for d in self.documents if not is_coding(d)])):
+            for name,selected in (('coding_heldout',[d for d in self.evaluation_documents if is_coding(d)]),
+                                  ('general_heldout',[d for d in self.evaluation_documents if not is_coding(d)])):
                 measured[name]=thoughtformula_metrics(model,tokenizer,selected,block_size=self.config.block_size,
                                                       max_sequences=self.config.evaluation_sequences)
         return measured
 
     def train(self,prepared):
         from thoughtformula import (TrainingState,fit,load_training_checkpoint,
-            save_training_checkpoint,parameter_count,PurePythonBM25RAG)
+            save_training_checkpoint,parameter_count,PurePythonBM25RAG,reset_optimizer)
         from thoughtform.artifacts import (artifact_metadata,checkpoint_identity,
             load_artifact,publish_artifact,specialize)
         from thoughtform.recipes import initialize
@@ -258,6 +331,10 @@ class _Job:
         else:
             if self.continuation is not None:
                 model=self.continuation.model;state=self.continuation.state
+            elif self.warm_start is not None:
+                model=self.warm_start.model
+                reset_optimizer(model)
+                state=TrainingState()
             elif self.parent_artifact is not None:
                 model,tokenizer,parent_sha=specialize(self.parent_artifact,self.recipe)
                 if parent_sha!=self.parent_sha256: raise ValueError('Parent artifact changed')
@@ -356,6 +433,8 @@ class _Job:
             'parent_sha256':self.parent_sha256,'recipe_sha256':self.recipe.sha256,'job':job_settings(self.config),
             'before':_read(self.directory/'before.json'),**evaluated,'receipt_ids':ids,
             'wall_seconds_this_invocation':time.monotonic()-self.started}
+        for field in ('reference_corpus_sha256','warm_started_from_sha256'):
+            if field in self.binding: report[field]=self.binding[field]
         _write(self.directory/'result.json',report);self.emit('registered',status=trained['status'])
         if self.config.profile=='balanced-v2':
             from .checkpoints import index_run
@@ -363,7 +442,8 @@ class _Job:
         return {'status':trained['status'],'checkpoint_sha256':checkpoint,'receipt_ids':ids}
 
 
-def run_job(corpus,destination,config,*,parent_artifact=None,continue_artifact=None,recipe=None,retry=False,observer=None,stop=None):
+def run_job(corpus,destination,config,*,parent_artifact=None,continue_artifact=None,warm_start_artifact=None,
+            reference_corpus=None,recipe=None,retry=False,observer=None,stop=None):
     """Run/resume an explicit local job. Retry never means a fresh optimizer."""
     from thoughtform.recipes import HERO,HERO_CODING,ModelRecipe
     from function_sequence import StepFailedError
@@ -374,7 +454,8 @@ def run_job(corpus,destination,config,*,parent_artifact=None,continue_artifact=N
             from thoughtform.recipes import recipe_for
             recipe=recipe_for(config.model_id,config.profile)
     if type(recipe) is not ModelRecipe or recipe.model_id!=config.model_id: raise ValueError('Recipe/model identity differs')
-    job=_Job(corpus,destination,config,recipe,parent_artifact,observer,stop,continue_artifact)
+    job=_Job(corpus,destination,config,recipe,parent_artifact,observer,stop,continue_artifact,
+             warm_start_artifact,reference_corpus)
     script=training_workflow(config.run_id,job.identity,prepare=job.prepare,train=job.train,
                              evaluate=job.evaluate,register=job.register)
     try:

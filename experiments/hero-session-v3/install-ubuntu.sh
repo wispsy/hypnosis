@@ -84,12 +84,12 @@ if id wispsy-runner >/dev/null 2>&1; then
 fi
 runuser -u "$account" -- test -r "$root/inputs/corpus/manifest.json"
 runuser -u "$account" -- test ! -w "$root/runtime/controller.py"
-for unit in wispsy-training.slice wispsy-hero@.service; do
+for unit in wispsytraining.slice wispsy-hero@.service; do
     install -T -m 0644 "$unit" "/etc/systemd/system/$unit"
 done
 install -D -m 0644 qualify-before-start.conf /etc/systemd/system/wispsy-hero@qualification.service.d/initial.conf
 install -D -m 0644 require-qualification.conf /etc/systemd/system/wispsy-hero@session-03.service.d/qualification.conf
-systemd-analyze verify wispsy-training.slice wispsy-hero@qualification.service wispsy-hero@session-03.service
+systemd-analyze verify wispsytraining.slice wispsy-hero@qualification.service wispsy-hero@session-03.service
 systemctl daemon-reload
 systemctl enable wispsy-hero@session-03.service
 systemctl start --no-block wispsy-hero@qualification.service

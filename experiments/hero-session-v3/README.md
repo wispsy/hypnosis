@@ -24,7 +24,8 @@ the frozen corpus and prior artifacts, service-owned job state and typed
 Backpack checkpoint indexes, and same-host backup staging. Systemd keeps
 diagnostics and progress in the journal. The training identity has no
 interactive shell, home access, network interfaces, or runner credentials.
-The training slice has CPU weight 10 and a 125% CPU ceiling, I/O weight 10,
+The top-level `wispsytraining.slice` has CPU weight 10 and a 125% CPU ceiling,
+I/O weight 10,
 a 1 GiB memory high threshold, a 2 GiB memory limit, and a 128 MiB swap limit.
 Jobs also check available disk, host memory, CPU package temperature, and
 memory and I/O pressure at numerical step boundaries. Systemd retries
@@ -71,7 +72,8 @@ Check competing workloads, cgroup limits, and host resource pressure.
 ```sh
 systemctl is-active wispsy-ubuntu-pilot.service libvirtd.service
 virsh -c qemu:///system domstate win2k25
-systemctl show wispsy-training.slice -p CPUUsageNSec -p MemoryCurrent -p MemoryHigh -p MemoryMax
+slice=$(systemctl show wispsy-hero@session-03.service -p Slice --value)
+systemctl show "$slice" -p CPUUsageNSec -p MemoryCurrent -p MemoryHigh -p MemoryMax
 cat /proc/pressure/{cpu,memory,io}
 vmstat 1 5
 ```
@@ -82,3 +84,32 @@ Keep the service stopped, confirm the recorded lock owner is gone, inspect
 the retained workflow and native checkpoint, and archive the stale lock before
 starting the service again. The session identity and deadline stay in the
 existing session receipt.
+
+The first deployment used `wispsy-training.slice`, which systemd places under
+`wispsy.slice`. While a session remains active there and the parent contains
+only the training slice, apply the parent weights live:
+
+```sh
+sudo systemctl set-property wispsy.slice CPUWeight=10 IOWeight=10
+```
+
+## Authored Hero evaluation
+
+`hypnosis evaluate-hero ARTIFACT` selects the development cohort. Pass
+`--cohort validation` for the disjoint validation cohort. The result records
+the suite, cohort, checkpoint identity, per-category denominators, and case
+outcomes. Source prompts and generated output stay local.
+
+The suite checks authored reading, arithmetic, general language, expected
+Python output, syntax, and short completion. Syntax cases parse a bounded
+response and completion cases compare its AST with the authored expression.
+Functional cases have independently checked expected input/output vectors.
+Their results record zero executed checks pending a separately qualified
+execution boundary.
+
+For a separately held cohort, supply `--cohort sealed-test --sealed-path FILE
+--sealed-sha256 DIGEST`. The bounded JSON file uses schema
+`hero-sealed-cohort/1`, declares the installed suite version, and contains
+the authored cases. The runner refuses a wrong digest, a conflicting case
+identifier or an overlapping prompt. Keep this cohort out of training and
+development validation.

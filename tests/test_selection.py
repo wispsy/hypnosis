@@ -45,6 +45,28 @@ class SelectionTests(unittest.TestCase):
         records[0]={**records[0],'split':'test'}
         with self.assertRaises(ValueError): prepare_selection(records,config)
 
+    def test_replay_counts_match_the_deterministic_training_assignment(self):
+        from hypnosis.selection import REPLAY_WEIGHTS,prepare_selection
+        records=self.records()
+        config=JobConfig('selection',profile='balanced-v2',max_sequences=60,block_size=8)
+        tokenizer,*_=prepare_selection(records,config)
+        replay=replace(config,model_id='hero-coding',coding_replay_percent=25)
+        _,pairs,summary,sources=prepare_selection(records,replay,tokenizer=tokenizer)
+        _,again,receipt,assignment=prepare_selection(records,replay,tokenizer=tokenizer)
+        self.assertEqual((pairs,summary,sources),(again,receipt,assignment))
+        self.assertEqual(summary['tokenizer_fit_characters'],0)
+        expected=[len(chunk[1]) for source,chunk in zip(sources,pairs,strict=True)
+                  if source in REPLAY_WEIGHTS]
+        self.assertEqual(summary['curriculum']['general_windows'],len(expected))
+        self.assertEqual(summary['curriculum']['general_tokens'],sum(expected))
+        self.assertEqual(sum(x['tokens'] for x in summary['sources'].values()),
+                         summary['curriculum']['total_tokens'])
+        with self.assertRaisesRegex(ValueError,'requires prepared coding and general'):
+            prepare_selection([r for r in records if r['source_id'] not in REPLAY_WEIGHTS],
+                              replay,tokenizer=tokenizer)
+        with self.assertRaises(ValueError):
+            replace(config,coding_replay_percent=25)
+
     def test_legacy_settings_keep_their_original_identity_shape(self):
         old=JobConfig('legacy')
         self.assertNotIn('profile',job_settings(old))

@@ -11,6 +11,7 @@ HERO_WEIGHTS={'internal-v1':20,'python-vault-tutorials':20,'tinystories-train':2
 CODING_WEIGHTS={'python-vault-tutorials':30,'python314-docs':35,'internal-v1':20,
                 'python-vault-reference':10,'psf-wiki-python':5}
 PYTHON_SOURCES=frozenset(CODING_WEIGHTS)-{'internal-v1'}
+REPLAY_WEIGHTS={name:HERO_WEIGHTS[name] for name in ('tinystories-train','simplewiki','ud-train','wiktionary')}
 
 
 def identity(value):
@@ -35,12 +36,22 @@ def _interleave(buckets,weights):
 def prepare_selection(documents,config,*,tokenizer=None):
     from thoughtformula import BPETokenizer,token_sequences
     weights=CODING_WEIGHTS if config.model_id=='hero-coding' else HERO_WEIGHTS
+    replay=getattr(config,'coding_replay_percent',None)
+    if replay is not None:
+        weights={**weights,**REPLAY_WEIGHTS}
     buckets=defaultdict(list)
     for value in documents:
         if value['split']!='train': raise ValueError('Tokenizer/window fitting accepts training records only')
         if value['source_id'] not in weights: raise ValueError('Source has no selected mixture weight')
         buckets[value['source_id']].append(value)
     if not buckets or len(buckets)>config.max_sequences: raise ValueError('Window budget cannot cover selected sources')
+    if replay is not None:
+        coding_total=sum(CODING_WEIGHTS[name] for name in buckets if name in CODING_WEIGHTS)
+        general_total=sum(REPLAY_WEIGHTS[name] for name in buckets if name in REPLAY_WEIGHTS)
+        if not coding_total or not general_total:
+            raise ValueError('Coding replay requires prepared coding and general-language training sources')
+        weights={name:weight*((100-replay)*general_total if name in CODING_WEIGHTS else replay*coding_total)
+                 for name,weight in weights.items()}
     for values in buckets.values():
         values.sort(key=lambda value:(value['provenance'].get('difficulty',4),
             hashlib.sha256(f"{config.seed}:{value['id']}".encode()).digest()))
@@ -100,6 +111,17 @@ def prepare_selection(documents,config,*,tokenizer=None):
                          'documents_available':len(buckets[name]),'documents_representable':eligible[name],
                          'documents_unknown':unknown[name]} for name in sorted(buckets)},
         'missing_recipe_sources':sorted(set(weights)-set(buckets))}
+    if replay is not None:
+        token_counts=Counter()
+        for source,(_inputs,targets) in combined:
+            token_counts[source]+=len(targets)
+        for source,details in summary['sources'].items():
+            details['tokens']=token_counts[source]
+        summary['curriculum']={'schema':'hero-coding-replay/3','requested_general_window_percent':replay,
+            'general_windows':sum(quotas.get(name,0) for name in REPLAY_WEIGHTS),
+            'general_tokens':sum(token_counts[name] for name in REPLAY_WEIGHTS),
+            'total_tokens':sum(token_counts.values()),'seed':config.seed,
+            'order':'difficulty then seeded document hash, interleaved by source'}
     return tokenizer,pairs,summary,sources
 
 
