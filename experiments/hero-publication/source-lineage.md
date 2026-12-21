@@ -31,11 +31,13 @@ documentation-derived for notice review. A citation by itself records
 provenance. Other incorporated passages or examples still need a separate
 rights disposition. PEP 8
 declares its text public domain. Real Python's site terms supply no general
-redistribution grant for incorporated prose. Retain the reference and resolve
-whether the referenced training chunk incorporates that work. The inspected
+redistribution grant for incorporated prose. The single cited training chunk
+had zero exact normalized eight-word matches across the retrieved article
+text. The longest match was six words. The inspected
 [MIT-licensed companion code](https://github.com/realpython/materials/tree/2d143860665bb99a63c9d57313ad5bc753867b72/primer-on-python-decorators)
-yielded zero exact normalized 12-word matches in the cited chunk. Article
-prose requires its own review.
+yielded zero exact normalized 12-word matches. The comparison supports
+retaining the tutorial as a reference. Incorporated expression identified
+in further review remains subject to the source terms.
 [PEP 8 copyright](https://peps.python.org/pep-0008/#copyright) ·
 [Real Python terms](https://realpython.com/terms/)
 
