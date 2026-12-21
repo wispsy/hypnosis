@@ -92,17 +92,26 @@ class ProcessTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_slow_consumer_backpressure_and_ignored_termination(self):
         with TemporaryDirectory() as temporary:
-            marker = Path(temporary)/'lead'
-            source = ('import sys,pathlib\np=pathlib.Path('+repr(str(marker))+')\n'
-                      'sys.stdout.write('+repr(record('started', 0))+');sys.stdout.flush()\n'
-                      'for i in range(1,10001):\n'
-                      ' sys.stdout.write('+repr(record('delta', 1, text='x'*512))+'.replace("\\\"sequence\\\": 1", "\\\"sequence\\\": "+str(i)));sys.stdout.flush()\n'
-                      ' if i%64==0:p.write_text(str(i))\n')
+            directory = Path(temporary)
+            started = record('started', 0)
+            delta = record('delta', 1, text='x'*512)
+            source = (
+                'import pathlib, sys\n'
+                f'directory = pathlib.Path({str(directory)!r})\n'
+                f'sys.stdout.write({started!r})\n'
+                'sys.stdout.flush()\n'
+                'for i in range(1, 10001):\n'
+                f'    sys.stdout.write({delta!r}.replace(\'"sequence": 1\', f\'"sequence": {{i}}\'))\n'
+                '    sys.stdout.flush()\n'
+                '    if i % 64 == 0 or i == 10000:\n'
+                '        (directory / f"lead-{i}").touch()\n'
+            )
             run = ProcessRun([sys.executable, '-u', '-c', source])
             async with aclosing(run.stream()) as events:
                 await anext(events)
                 await asyncio.sleep(.04)
-                self.assertLess(int(marker.read_text()) if marker.exists() else 0, 10000)
+                lead = max((int(path.name.removeprefix('lead-')) for path in directory.glob('lead-*')), default=0)
+                self.assertLess(lead, 10000)
             self.assertIsNotNone(run.outcome.returncode)
         if os.name == 'posix':
             source = 'import signal,sys,time\nsignal.signal(signal.SIGTERM,signal.SIG_IGN)\nsys.stdout.write('+repr(record('started', 0))+');sys.stdout.flush()\nwhile True:time.sleep(.01)'
