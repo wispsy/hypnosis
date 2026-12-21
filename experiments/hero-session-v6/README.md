@@ -17,7 +17,9 @@ and verifies the corpus, runtime, operational source and selection receipt.
 The supervisor has eight hours for Hero, 90 minutes for the Coding control
 and 30 minutes reserved for evaluation and indexing within the original
 ten-hour deadline. Both phases preserve native Adam and fixed window order.
-The existing training slice and pressure guard govern recovery.
+The existing training slice and pressure guard govern recovery. Fresh installations use the top-level
+`wispsytraining.slice`; existing hosts may retain the weighted legacy parent
+until the active session ends.
 
 Operational acceptance requires a separate process opening the first durable
 checkpoint, increasing optimizer and token counters, and available runners.
