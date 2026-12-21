@@ -26,6 +26,9 @@ prompt and generation combined.
 
 The model specializes the Hero foundation checkpoint with SHA-256 `9ca5c6cf4e2226562d571a6bc5096f95233d35eebfb7898a5aa167a7d52c42c6`. Session 05 retained the Session 04 step 18,314 checkpoint because it had the lowest measured coding validation loss. Later continuation showed higher coding and general validation loss.
 
+The [Session 06 control](https://github.com/wispsy/hypnosis/issues/86) reproduced
+this candidate's fixed evaluation and retained it under the recorded validation rule.
+
 ## Data and evaluation
 
 The balanced-v2 selection used approved, fixed snapshots. General-language
@@ -80,11 +83,12 @@ The recorded greedy token IDs were `[11, 72, 72, 774, 790, 72, 72, 17]`.
 ## Source and redistribution status
 
 The selected artifact uses the native loader from published Thoughtform
-0.1.0a1 and numerical runtime from Thoughtformula 0.3.1. Training source
-revisions are listed in the Session 05 record. Redistribution of the
-checkpoint and embedded tokenizer remains pending a full lineage review.
-The model license and final attribution belong in the qualified release
-once eligibility is established.
+0.1.0a1 and numerical runtime from Thoughtformula 0.3.1. The original
+authored Python vault material is first-party and authorized for training,
+evaluation and public distribution of the resulting weights and tokenizer.
+Credit Ella Inng / Wispsy and the [Wispsy programming wiki](https://wispsy.tech/wiki).
+Third-party material follows its own terms. Weights and the embedded tokenizer
+remain pending the [source lineage and eligibility review](../source-lineage.md).
 
 - [Session 05 experiment and validation selection](https://github.com/wispsy/hypnosis/issues/79)
 - [Training orchestration source](https://github.com/wispsy/hypnosis/tree/c9011130ebcde7d82b9dc51c43c275f70855834d)
